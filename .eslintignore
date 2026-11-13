@@ -2,6 +2,8 @@ node_modules
 example
 example-new-architecture
 example-spm
+example-vega
+packages/react-native-vega/build
 benchmarks
 dist
 lib
