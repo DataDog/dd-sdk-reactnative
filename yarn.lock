@@ -394,17 +394,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/parser@npm:^7.24.4, @babel/parser@npm:^7.29.14, @babel/parser@npm:^7.29.9":
-  version: 7.29.14
-  resolution: "@babel/parser@npm:7.29.14"
-  dependencies:
-    "@babel/types": ^7.29.14
-  bin:
-    parser: ./bin/babel-parser.js
-  checksum: 8e8c821cb0bbd8a39524beb30e9be64075e1e7bd9845b37cbe9e135a15304fb611882874f75cdf23a08895ce6ff008b32b821f5b0670e270cc7917d2d254926f
-  languageName: node
-  linkType: hard
-
 "@babel/parser@npm:^7.20.0":
   version: 7.29.7
   resolution: "@babel/parser@npm:7.29.7"
@@ -413,6 +402,17 @@ __metadata:
   bin:
     parser: ./bin/babel-parser.js
   checksum: 56f4c32a371004d3becd0a960a85a3bba4ec4df73d5e202aa3fe6473328b243162c6be9a510be1c12ed1825f5ce9ff1ea5cc357298631e8acf2e5b8da9f5a961
+  languageName: node
+  linkType: hard
+
+"@babel/parser@npm:^7.24.4, @babel/parser@npm:^7.29.14, @babel/parser@npm:^7.29.9":
+  version: 7.29.14
+  resolution: "@babel/parser@npm:7.29.14"
+  dependencies:
+    "@babel/types": ^7.29.14
+  bin:
+    parser: ./bin/babel-parser.js
+  checksum: 8e8c821cb0bbd8a39524beb30e9be64075e1e7bd9845b37cbe9e135a15304fb611882874f75cdf23a08895ce6ff008b32b821f5b0670e270cc7917d2d254926f
   languageName: node
   linkType: hard
 
@@ -2186,6 +2186,7 @@ __metadata:
     react-native-builder-bob: 0.26.0
   peerDependencies:
     "@amazon-devices/react-native-kepler": ^2.0.0
+    "@datadog/mobile-react-native": 3.14.0
     react: ">=16.13.1"
     react-native: ">=0.63.4 <1.0"
   languageName: unknown
