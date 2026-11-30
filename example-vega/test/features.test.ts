@@ -4,9 +4,15 @@
  * Copyright 2016-Present Datadog, Inc.
  */
 
-import { DdRum } from '@datadog/mobile-react-native-vega';
+import {
+    DdRum,
+    DdSdkReactNative,
+    TrackingConsent
+} from '@datadog/mobile-react-native-vega';
+import { VegaSampleCrash } from '@example-vega/native-crash-module';
 
 import type { ActionSet } from '../src/app/types';
+import { currentConsent, setConsent } from '../src/features/consent/actions';
 import { createNetworkActions } from '../src/features/network/actions';
 import { createScenarioActions } from '../src/features/scenarios/actions';
 import { createViewActions } from '../src/features/views/actions';
@@ -59,7 +65,7 @@ test('manual resource stop requires a matching start and cleanup closes it', asy
     });
 });
 
-test('Run All reuses network and view actions', async () => {
+test('Run All reuses feature actions and excludes crashes and data deletion', async () => {
     const originalFetch = global.fetch;
     global.fetch = (jest.fn(async () => ({
         status: 200,
@@ -69,15 +75,33 @@ test('Run All reuses network and view actions', async () => {
         const set = createScenarioActions(context);
         const result = await run(set, 'run-all');
         expect(result).toContain('Quick smoke: completed');
-        expect(DdRum.startResource).toHaveBeenCalled();
+        expect(DdRum.addAction).toHaveBeenCalled();
+        expect(DdSdkReactNative.clearUserInfo).toHaveBeenCalled();
+        expect(VegaSampleCrash.crashForTesting).not.toHaveBeenCalled();
+        expect(DdSdkReactNative.clearAllData).not.toHaveBeenCalled();
         await set.cleanup?.();
     } finally {
         global.fetch = originalFetch;
     }
 });
 
+test('consent scenario restores the previous app consent after a failure', async () => {
+    await setConsent(TrackingConsent.NOT_GRANTED);
+    (DdSdkReactNative.setTrackingConsent as jest.Mock).mockRejectedValueOnce(
+        new Error('Consent test failure')
+    );
+    await expect(
+        run(createScenarioActions(context), 'consent')
+    ).rejects.toThrow('Consent test failure');
+    expect(currentConsent()).toBe(TrackingConsent.NOT_GRANTED);
+    expect(DdSdkReactNative.setTrackingConsent).toHaveBeenLastCalledWith(
+        TrackingConsent.NOT_GRANTED
+    );
+    await setConsent(TrackingConsent.GRANTED);
+});
+
 test('leaving the scenarios screen prevents later scenario actions from running', async () => {
     const set = createScenarioActions({ ...context, isActive: () => false });
     await run(set, 'run-all');
-    expect(DdRum.startResource).not.toHaveBeenCalled();
+    expect(DdRum.addAction).not.toHaveBeenCalled();
 });

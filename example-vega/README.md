@@ -1,7 +1,8 @@
 # Vega example app
 
 A TV app for exploring `@datadog/mobile-react-native-vega`. It uses the SDK
-workspaces in this repository. It targets React Native 0.72 with Metro 0.76.5.
+workspaces in this repository and includes an app-owned module for native crash
+testing. It targets React Native 0.72 with Metro 0.76.5.
 
 ## Set up
 
@@ -33,7 +34,8 @@ yarn build:debug
 yarn build:release
 ```
 
-The build scripts first build the workspace Vega bridge, then invoke `react-native build-vega`. Install the generated package on
+The build scripts first build the workspace Vega bridge and the app-owned crash
+module, then invoke `react-native build-vega`. Install the generated package on
 your device with the Vega tooling. Native builds require an active Vega SDK;
 JavaScript tests do not.
 
@@ -48,27 +50,37 @@ contents still requires a standalone app with packed SDK packages.
 
 | Screen | Features |
 | --- | --- |
+| Attributes & Identity | Global attributes, user and account details, context events |
+| Consent & Data | Pending, granted and denied consent; pending-data clearing |
 | Views & Sessions | Automatic navigation views, manual lifecycles, attributes, app display, session restart |
+| Interactions & Operations | Automatic press tracking, custom and continuous actions, feature operations |
 | Network & Resources | Real HTTP requests, status and duration, synthetic manual resources |
+| Logs | Levels, attributes, error details and RUM correlation |
+| Errors & Crashes | Handled and automatic JS errors, deliberate JS and native crashes |
 | Scenarios | Quick smoke, feature sequences and Run All |
 | About & Setup | SDK/runtime versions, configuration and known limitations |
 
 Use the TV remote to move between controls. Focused controls have a light
 background and dark labels. The Back control and the remote's back action return
-to Home.
+to Home. The results panel records completed calls and errors, with a maximum of
+40 entries. Completion does not prove that an event reached Datadog; check the
+backend separately. Changing consent affects later actions across all screens.
+Network requests send no custom credentials to the public `httpbin.org` endpoint.
 
-Navigation tracking starts when the container is ready and stops on unmount.
-Manual view tests restore the navigation view when stopped. Leaving a screen
-closes its manually started view or resource after work in progress finishes,
-without restarting that screen over the next view. Requests go to the public
-`httpbin.org` endpoint without custom credentials.
+Scenarios reuse the same actions as the individual screens. Run All excludes
+crashes, data deletion and automatic console errors. A consent scenario restores
+the consent previously selected in this app. Manually started views, resources,
+actions and operations are closed when leaving their screen, after any action
+already in progress finishes.
 
-The results panel records up to 40 entries. Completion means the SDK call ran;
-verify event delivery in Datadog separately.
+Destructive controls require confirmation. With C++ SDK 0.10.0,
+`clearAllData()` removes pending-consent batches only; granted-consent batches
+remain eligible for upload.
 
-Scenarios reuse the individual network and view actions. Run a quick smoke,
-a feature sequence or all available scenarios. Leaving the screen prevents later
-scenario steps from starting. Results do not verify backend ingestion.
+A deliberate crash terminates the app (or raises an uncaught JS error). Reopen
+the app afterward to allow the saved report to upload. The native crash belongs
+to `native-modules/vega-sample-crash`, not the SDK. See that module's README for
+symbol upload instructions. Verify symbolication and event delivery on a device.
 
 ## Checks
 
@@ -81,5 +93,6 @@ yarn lint
 ```
 
 The repository's `yarn test` continues to run SDK package tests. App tests run
-separately and cover navigation choices, TV focus, action cleanup and scenarios.
+separately and cover navigation choices, TV focus, confirmation, action cleanup,
+scenario safety and consent restoration. Native crashes are mocked in tests.
 Build outputs, tarballs, local credentials and native binaries are ignored.

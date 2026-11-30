@@ -17,7 +17,8 @@
     },
     "include": [
         "src",
-        "test"
+        "test",
+        "native-modules/vega-sample-crash/src"
     ],
     "exclude": [
         "node_modules",

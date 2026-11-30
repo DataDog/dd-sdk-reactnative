@@ -5,6 +5,11 @@
  */
 
 import { createAboutActions, setupSummary } from '../features/about/actions';
+import { createConsentActions } from '../features/consent/actions';
+import { createContextActions } from '../features/context/actions';
+import { createErrorActions } from '../features/errors/actions';
+import { createInteractionActions } from '../features/interactions/actions';
+import { createLogActions } from '../features/logs/actions';
 import { createNetworkActions } from '../features/network/actions';
 import { createScenarioActions } from '../features/scenarios/actions';
 import { createViewActions } from '../features/views/actions';
@@ -20,6 +25,20 @@ export type Feature = {
 
 export const features: Feature[] = [
     {
+        name: 'Context',
+        title: 'Attributes & Identity',
+        description:
+            'Global attributes, user and account details. Context changes also emit a RUM action and a correlated log.',
+        create: createContextActions
+    },
+    {
+        name: 'Consent',
+        title: 'Consent & Data',
+        description:
+            'Choose tracking consent. clearAllData() currently removes pending-consent batches only; granted batches remain eligible for upload.',
+        create: createConsentActions
+    },
+    {
         name: 'Views',
         title: 'Views & Sessions',
         description:
@@ -27,11 +46,32 @@ export const features: Feature[] = [
         create: createViewActions
     },
     {
+        name: 'Interactions',
+        title: 'Interactions & Operations',
+        description:
+            'Automatic button tracking, custom and continuous actions, and feature operation success or failure.',
+        create: createInteractionActions
+    },
+    {
         name: 'Network',
         title: 'Network & Resources',
         description:
             'Real requests use automatic resource tracking. Manual resources use synthetic response details without sending a request. SDK uploads are excluded from tracking.',
         create: createNetworkActions
+    },
+    {
+        name: 'Logs',
+        title: 'Logs',
+        description:
+            'Log levels, attributes and error details. Logs are configured to correlate with the current RUM view and context.',
+        create: createLogActions
+    },
+    {
+        name: 'Errors',
+        title: 'Errors & Crashes',
+        description:
+            'Handled errors and automatic JavaScript errors. Deliberate crashes require confirmation. Reopen the app after a crash to allow the saved report to upload.',
+        create: createErrorActions
     },
     {
         name: 'Scenarios',
