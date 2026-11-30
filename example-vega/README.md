@@ -1,0 +1,69 @@
+# Vega example app
+
+A TV app for exploring `@datadog/mobile-react-native-vega`. It uses the SDK
+workspaces in this repository. It targets React Native 0.72 with Metro 0.76.5.
+
+## Set up
+
+Install the Vega SDK and activate its build environment. The Vega 0.23 toolchain
+was used for local validation; this example does not establish compatibility
+with every Vega or React Native release.
+
+From the repository root:
+
+```sh
+yarn install
+yarn prepare
+cp example-vega/src/ddCredentials.example.ts example-vega/src/ddCredentials.ts
+```
+
+Fill in your RUM application ID, client token and environment in
+`src/ddCredentials.ts`. This file is ignored by Git. Never commit real credentials.
+Configuration lives in `src/app/configuration.ts`. RUM and logs are enabled,
+including automatic interactions, resources, JavaScript errors, native crashes
+and log correlation. Tracing product APIs, WebView and session replay are not
+part of this example.
+
+Run all app commands from `example-vega`:
+
+```sh
+yarn start
+yarn build:debug
+# Or build an optimized application:
+yarn build:release
+```
+
+The build scripts first build the workspace Vega bridge, then invoke `react-native build-vega`. Install the generated package on
+your device with the Vega tooling. Native builds require an active Vega SDK;
+JavaScript tests do not.
+
+The example has its own React, React Native and Metro dependencies. Its Metro
+configuration watches the workspace sources and directs React and React Native
+imports to the app's copies. No `unstable_enablePackageExports` opt-in is needed.
+Run `yarn prepare` again after SDK changes that affect built declarations or
+Metro tooling. This workspace app is for development; testing published package
+contents still requires a standalone app with packed SDK packages.
+
+## Screens
+
+| Screen | Features |
+| --- | --- |
+| About & Setup | SDK/runtime versions, configuration and known limitations |
+
+Use the TV remote to move between controls. Focused controls have a light
+background and dark labels. The Back control and the remote's back action return
+to Home.
+
+## Checks
+
+From `example-vega`:
+
+```sh
+yarn test
+yarn typecheck
+yarn lint
+```
+
+The repository's `yarn test` continues to run SDK package tests. App tests run
+separately and cover the available screens and shared TV controls.
+Build outputs, tarballs, local credentials and native binaries are ignored.

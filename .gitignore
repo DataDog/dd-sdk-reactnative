@@ -62,7 +62,7 @@ CMakeUserPresets.json
 **/.cxx/
 
 # Vega example app
-/example-vega/
+/example-vega/src/ddCredentials.ts
 
 # fastlane
 #
