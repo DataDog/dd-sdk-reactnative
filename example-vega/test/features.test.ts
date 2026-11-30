@@ -8,6 +8,7 @@ import { DdRum } from '@datadog/mobile-react-native-vega';
 
 import type { ActionSet } from '../src/app/types';
 import { createNetworkActions } from '../src/features/network/actions';
+import { createScenarioActions } from '../src/features/scenarios/actions';
 import { createViewActions } from '../src/features/views/actions';
 
 const context = {
@@ -56,4 +57,27 @@ test('manual resource stop requires a matching start and cleanup closes it', asy
     expect(DdRum.stopResource).toHaveBeenCalledWith(key, 200, 'other', 512, {
         source: 'manual-example'
     });
+});
+
+test('Run All reuses network and view actions', async () => {
+    const originalFetch = global.fetch;
+    global.fetch = (jest.fn(async () => ({
+        status: 200,
+        text: async () => 'ok'
+    })) as unknown) as typeof fetch;
+    try {
+        const set = createScenarioActions(context);
+        const result = await run(set, 'run-all');
+        expect(result).toContain('Quick smoke: completed');
+        expect(DdRum.startResource).toHaveBeenCalled();
+        await set.cleanup?.();
+    } finally {
+        global.fetch = originalFetch;
+    }
+});
+
+test('leaving the scenarios screen prevents later scenario actions from running', async () => {
+    const set = createScenarioActions({ ...context, isActive: () => false });
+    await run(set, 'run-all');
+    expect(DdRum.startResource).not.toHaveBeenCalled();
 });
