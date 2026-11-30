@@ -1,0 +1,66 @@
+{
+    "name": "dd-sdk-reactnative-example-vega",
+    "version": "0.0.1",
+    "private": true,
+    "scripts": {
+        "start": "react-native start",
+        "test": "jest --runInBand --watchman=false",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint --no-ignore src test --ext .ts,.tsx",
+        "build:sdk:release": "cd ../packages/react-native-vega && vega build -b Release",
+        "build:sdk:debug": "cd ../packages/react-native-vega && vega build -b Debug",
+        "build:release": "yarn build:sdk:release && react-native build-vega --build-type Release",
+        "build:debug": "yarn build:sdk:debug && react-native build-vega --build-type Debug"
+    },
+    "dependencies": {
+        "@amazon-devices/keplerscript-turbomodule-api": "1.2.5",
+        "@amazon-devices/react-native-kepler": "2.1.0",
+        "@amazon-devices/react-native-safe-area-context": "2.0.9000000001",
+        "@amazon-devices/react-native-screens": "2.0.9000000001",
+        "@amazon-devices/react-navigation__native": "7.0.9000000001",
+        "@amazon-devices/react-navigation__stack": "7.0.9000000001",
+        "@babel/runtime": "^7.26.10",
+        "@datadog/mobile-react-native": "workspace:packages/core",
+        "@datadog/mobile-react-native-babel-plugin": "workspace:packages/react-native-babel-plugin",
+        "@datadog/mobile-react-native-vega": "workspace:packages/react-native-vega",
+        "@datadog/mobile-react-navigation": "workspace:packages/react-navigation",
+        "react": "18.2.0",
+        "react-native": "0.72.0"
+    },
+    "devDependencies": {
+        "@amazon-devices/kepler-cli-platform": "0.22.14",
+        "@amazon-devices/kepler-module-manifest-builder": "0.1.16",
+        "@babel/core": "7.29.6",
+        "@babel/traverse": "^7.25.0",
+        "@react-native-community/cli": "11.3.2",
+        "@react-native-community/cli-plugin-metro": "11.3.2",
+        "@react-native-community/cli-tools": "11.3.2",
+        "@react-native/js-polyfills": "0.72.1",
+        "@react-native/metro-config": "0.72.12",
+        "@types/jest": "^29.5.0",
+        "@types/node": "^18.0.0",
+        "@types/react": "^18.2.6",
+        "@types/react-test-renderer": "18.0.0",
+        "babel-jest": "^29.7.0",
+        "eslint": "^8.19.0",
+        "jest": "^29.7.0",
+        "metro": "0.76.5",
+        "metro-react-native-babel-preset": "0.76.5",
+        "prettier": "2.2.0",
+        "react-test-renderer": "18.2.0",
+        "typescript": "5.0.4"
+    },
+    "kepler": {
+        "projectType": "application",
+        "appName": "ExampleVega",
+        "targets": [
+            "tv"
+        ]
+    },
+    "installConfig": {
+        "hoistingLimits": "dependencies"
+    },
+    "packageManager": "yarn@3.4.1",
+    "description": "TV example for the Datadog Vega SDK",
+    "license": "Apache-2.0"
+}
