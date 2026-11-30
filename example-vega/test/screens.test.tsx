@@ -26,7 +26,7 @@ test('Home links to all available feature screens', () => {
         rendered = create(<HomeScreen onNavigate={navigate} />);
     });
     const buttons = rendered.root.findAllByType(TVButton);
-    expect(buttons).toHaveLength(1);
+    expect(buttons).toHaveLength(3);
     for (const [index, feature] of features.entries()) {
         act(() => buttons[index].props.onPress());
         expect(navigate).toHaveBeenLastCalledWith(feature.name);

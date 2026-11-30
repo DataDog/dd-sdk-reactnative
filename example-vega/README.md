@@ -48,11 +48,22 @@ contents still requires a standalone app with packed SDK packages.
 
 | Screen | Features |
 | --- | --- |
+| Views & Sessions | Automatic navigation views, manual lifecycles, attributes, app display, session restart |
+| Network & Resources | Real HTTP requests, status and duration, synthetic manual resources |
 | About & Setup | SDK/runtime versions, configuration and known limitations |
 
 Use the TV remote to move between controls. Focused controls have a light
 background and dark labels. The Back control and the remote's back action return
 to Home.
+
+Navigation tracking starts when the container is ready and stops on unmount.
+Manual view tests restore the navigation view when stopped. Leaving a screen
+closes its manually started view or resource after work in progress finishes,
+without restarting that screen over the next view. Requests go to the public
+`httpbin.org` endpoint without custom credentials.
+
+The results panel records up to 40 entries. Completion means the SDK call ran;
+verify event delivery in Datadog separately.
 
 ## Checks
 
@@ -65,5 +76,5 @@ yarn lint
 ```
 
 The repository's `yarn test` continues to run SDK package tests. App tests run
-separately and cover the available screens and shared TV controls.
+separately and cover navigation choices, TV focus and action cleanup.
 Build outputs, tarballs, local credentials and native binaries are ignored.

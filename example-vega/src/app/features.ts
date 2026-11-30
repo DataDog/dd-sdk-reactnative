@@ -4,8 +4,41 @@
  * Copyright 2016-Present Datadog, Inc.
  */
 
-import { setupSummary } from '../features/about/actions';
+import { createAboutActions, setupSummary } from '../features/about/actions';
+import { createNetworkActions } from '../features/network/actions';
+import { createViewActions } from '../features/views/actions';
 
-export const features = [
-    { name: 'About', title: 'About & Setup', description: setupSummary }
+import type { ActionSet, ScreenContext } from './types';
+
+export type Feature = {
+    name: string;
+    title: string;
+    description: string;
+    create: (context: ScreenContext) => ActionSet;
+};
+
+export const features: Feature[] = [
+    {
+        name: 'Views',
+        title: 'Views & Sessions',
+        description:
+            'Navigation tracks each screen automatically. Try manual view lifecycles, attributes, app display and session changes here.',
+        create: createViewActions
+    },
+    {
+        name: 'Network',
+        title: 'Network & Resources',
+        description:
+            'Real requests use automatic resource tracking. Manual resources use synthetic response details without sending a request. SDK uploads are excluded from tracking.',
+        create: createNetworkActions
+    },
+    {
+        name: 'About',
+        title: 'About & Setup',
+        description: setupSummary,
+        create: createAboutActions
+    }
 ];
+
+// A distinct prefix keeps navigation keys unchanged by the integration's name-based key formatting.
+export const viewName = (title: string) => `Vega / ${title}`;

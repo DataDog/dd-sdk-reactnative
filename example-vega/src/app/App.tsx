@@ -8,26 +8,58 @@ import {
     enableFreeze,
     enableScreens
 } from '@amazon-devices/react-native-screens';
-import { NavigationContainer } from '@amazon-devices/react-navigation__native';
+import {
+    NavigationContainer,
+    useNavigationContainerRef
+} from '@amazon-devices/react-navigation__native';
 import { createStackNavigator } from '@amazon-devices/react-navigation__stack';
 import { DatadogProvider } from '@datadog/mobile-react-native-vega';
-import { ScrollView, Text } from 'react-native';
-import React from 'react';
+import { DdRumReactNavigationTracking } from '@datadog/mobile-react-navigation';
+import React, { useEffect } from 'react';
 
-import { TVButton } from '../components/TVButton';
-import { setupSummary } from '../features/about/actions';
+import { FeatureScreen } from '../components/FeatureScreen';
 import { colors } from '../theme';
 
 import { HomeScreen } from './HomeScreen';
 import { configuration } from './configuration';
+import { features, viewName } from './features';
 
 const Stack = createStackNavigator();
 enableScreens();
 enableFreeze();
 
 export function AppNavigator() {
+    const navigationRef = useNavigationContainerRef();
+    useEffect(
+        () => () => {
+            if (navigationRef.current) {
+                DdRumReactNavigationTracking.stopTrackingViews(
+                    navigationRef.current
+                );
+            }
+        },
+        [navigationRef]
+    );
+
     return (
-        <NavigationContainer>
+        <NavigationContainer
+            ref={navigationRef}
+            onReady={() => {
+                if (navigationRef.current) {
+                    DdRumReactNavigationTracking.startTrackingViews(
+                        navigationRef.current,
+                        {
+                            viewNamePredicate: route =>
+                                viewName(
+                                    features.find(
+                                        feature => feature.name === route.name
+                                    )?.title ?? route.name
+                                )
+                        }
+                    );
+                }
+            }}
+        >
             <Stack.Navigator
                 initialRouteName="Home"
                 screenOptions={{
@@ -43,30 +75,17 @@ export function AppNavigator() {
                         />
                     )}
                 </Stack.Screen>
-                <Stack.Screen name="About">
-                    {({ navigation }) => (
-                        <ScrollView contentContainerStyle={{ padding: 64 }}>
-                            <Text style={{ color: colors.text, fontSize: 36 }}>
-                                About &amp; Setup
-                            </Text>
-                            <Text
-                                style={{
-                                    color: colors.textSecondary,
-                                    fontSize: 22,
-                                    marginVertical: 24
-                                }}
-                            >
-                                {setupSummary}
-                            </Text>
-                            <TVButton
-                                label="Back to Home"
-                                testID="back-home"
-                                preferredFocus
-                                onPress={() => navigation.goBack()}
+                {features.map(feature => (
+                    <Stack.Screen key={feature.name} name={feature.name}>
+                        {({ navigation, route }) => (
+                            <FeatureScreen
+                                feature={feature}
+                                viewKey={route.key}
+                                onBack={() => navigation.goBack()}
                             />
-                        </ScrollView>
-                    )}
-                </Stack.Screen>
+                        )}
+                    </Stack.Screen>
+                ))}
             </Stack.Navigator>
         </NavigationContainer>
     );
