@@ -50,6 +50,7 @@ contents still requires a standalone app with packed SDK packages.
 | --- | --- |
 | Views & Sessions | Automatic navigation views, manual lifecycles, attributes, app display, session restart |
 | Network & Resources | Real HTTP requests, status and duration, synthetic manual resources |
+| Scenarios | Quick smoke, feature sequences and Run All |
 | About & Setup | SDK/runtime versions, configuration and known limitations |
 
 Use the TV remote to move between controls. Focused controls have a light
@@ -65,6 +66,10 @@ without restarting that screen over the next view. Requests go to the public
 The results panel records up to 40 entries. Completion means the SDK call ran;
 verify event delivery in Datadog separately.
 
+Scenarios reuse the individual network and view actions. Run a quick smoke,
+a feature sequence or all available scenarios. Leaving the screen prevents later
+scenario steps from starting. Results do not verify backend ingestion.
+
 ## Checks
 
 From `example-vega`:
@@ -76,5 +81,5 @@ yarn lint
 ```
 
 The repository's `yarn test` continues to run SDK package tests. App tests run
-separately and cover navigation choices, TV focus and action cleanup.
+separately and cover navigation choices, TV focus, action cleanup and scenarios.
 Build outputs, tarballs, local credentials and native binaries are ignored.

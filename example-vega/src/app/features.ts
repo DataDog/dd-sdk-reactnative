@@ -6,6 +6,7 @@
 
 import { createAboutActions, setupSummary } from '../features/about/actions';
 import { createNetworkActions } from '../features/network/actions';
+import { createScenarioActions } from '../features/scenarios/actions';
 import { createViewActions } from '../features/views/actions';
 
 import type { ActionSet, ScreenContext } from './types';
@@ -31,6 +32,13 @@ export const features: Feature[] = [
         description:
             'Real requests use automatic resource tracking. Manual resources use synthetic response details without sending a request. SDK uploads are excluded from tracking.',
         create: createNetworkActions
+    },
+    {
+        name: 'Scenarios',
+        title: 'Scenarios',
+        description:
+            'Run feature sequences or a quick smoke test. Run All excludes deliberate crashes, data deletion and console errors. Completion does not verify backend ingestion.',
+        create: createScenarioActions
     },
     {
         name: 'About',
