@@ -5,7 +5,6 @@
  */
 
 import vega from '@datadog/mobile-react-native-vega/package.json';
-import { DdRum } from '@datadog/mobile-react-native-vega';
 import core from '@datadog/mobile-react-native/package.json';
 import runtime from 'react-native/package.json';
 import { Platform } from 'react-native';
@@ -21,13 +20,6 @@ export const createAboutActions = (): ActionSet => ({
             id: 'consent-status',
             label: 'Show consent selected in this app',
             run: async () => `Consent: ${currentConsent()}`
-        },
-        {
-            id: 'session-id',
-            label: 'Get current session ID',
-            run: async () =>
-                (await DdRum.getCurrentSessionId()) ||
-                'Session ID is not exposed by this Vega bridge. This does not indicate whether a session is active.'
         }
     ]
 });

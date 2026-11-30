@@ -43,8 +43,7 @@ jest.mock('@datadog/mobile-react-native-vega', () => ({
         'failFeatureOperation',
         'startResource',
         'stopResource',
-        'addError',
-        'getCurrentSessionId'
+        'addError'
     ]),
     DdLogs: mockMethods(['debug', 'info', 'warn', 'error']),
     TrackingConsent: {
