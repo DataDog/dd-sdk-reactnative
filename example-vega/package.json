@@ -6,11 +6,13 @@
         "start": "react-native start",
         "test": "jest --runInBand --watchman=false",
         "typecheck": "tsc --noEmit",
-        "lint": "eslint --no-ignore src test --ext .ts,.tsx",
+        "lint": "eslint --no-ignore src test native-modules/vega-sample-crash/src --ext .ts,.tsx",
         "build:sdk:release": "cd ../packages/react-native-vega && vega build -b Release",
         "build:sdk:debug": "cd ../packages/react-native-vega && vega build -b Debug",
-        "build:release": "yarn build:sdk:release && react-native build-vega --build-type Release",
-        "build:debug": "yarn build:sdk:debug && react-native build-vega --build-type Debug"
+        "build:native-crash:release": "cd native-modules/vega-sample-crash && vega build -b Release",
+        "build:native-crash:debug": "cd native-modules/vega-sample-crash && vega build -b Debug",
+        "build:release": "yarn build:sdk:release && yarn build:native-crash:release && react-native build-vega --build-type Release",
+        "build:debug": "yarn build:sdk:debug && yarn build:native-crash:debug && react-native build-vega --build-type Debug"
     },
     "dependencies": {
         "@amazon-devices/keplerscript-turbomodule-api": "1.2.5",
@@ -24,6 +26,7 @@
         "@datadog/mobile-react-native-babel-plugin": "workspace:packages/react-native-babel-plugin",
         "@datadog/mobile-react-native-vega": "workspace:packages/react-native-vega",
         "@datadog/mobile-react-navigation": "workspace:packages/react-navigation",
+        "@example-vega/native-crash-module": "workspace:*",
         "react": "18.2.0",
         "react-native": "0.72.0"
     },

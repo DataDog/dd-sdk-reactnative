@@ -3297,6 +3297,14 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@example-vega/native-crash-module@workspace:*, @example-vega/native-crash-module@workspace:example-vega/native-modules/vega-sample-crash":
+  version: 0.0.0-use.local
+  resolution: "@example-vega/native-crash-module@workspace:example-vega/native-modules/vega-sample-crash"
+  dependencies:
+    "@amazon-devices/keplerscript-turbomodule-api": 1.2.5
+  languageName: unknown
+  linkType: soft
+
 "@gar/promise-retry@npm:^1.0.0, @gar/promise-retry@npm:^1.0.2":
   version: 1.0.3
   resolution: "@gar/promise-retry@npm:1.0.3"
@@ -9591,6 +9599,7 @@ __metadata:
     "@datadog/mobile-react-native-babel-plugin": "workspace:packages/react-native-babel-plugin"
     "@datadog/mobile-react-native-vega": "workspace:packages/react-native-vega"
     "@datadog/mobile-react-navigation": "workspace:packages/react-navigation"
+    "@example-vega/native-crash-module": "workspace:*"
     "@react-native-community/cli": 11.3.2
     "@react-native-community/cli-plugin-metro": 11.3.2
     "@react-native-community/cli-tools": 11.3.2

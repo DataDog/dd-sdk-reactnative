@@ -10,6 +10,20 @@ const mockMethods = names =>
     );
 
 jest.mock('@datadog/mobile-react-native-vega', () => ({
+    DdSdkReactNative: mockMethods([
+        'addAttribute',
+        'removeAttribute',
+        'addAttributes',
+        'removeAttributes',
+        'setUserInfo',
+        'addUserExtraInfo',
+        'clearUserInfo',
+        'setAccountInfo',
+        'addAccountExtraInfo',
+        'clearAccountInfo',
+        'setTrackingConsent',
+        'clearAllData'
+    ]),
     DdRum: mockMethods([
         'startView',
         'stopView',
@@ -31,9 +45,21 @@ jest.mock('@datadog/mobile-react-native-vega', () => ({
         'stopResource',
         'addError',
         'getCurrentSessionId'
-    ])
+    ]),
+    DdLogs: mockMethods(['debug', 'info', 'warn', 'error']),
+    TrackingConsent: {
+        GRANTED: 'granted',
+        PENDING: 'pending',
+        NOT_GRANTED: 'not_granted'
+    },
+    RumActionType: { CUSTOM: 'custom', TAP: 'tap' },
+    FeatureOperationFailure: { ERROR: 'error' },
+    ErrorSource: { CUSTOM: 'custom' }
 }));
 
+jest.mock('@example-vega/native-crash-module', () => ({
+    VegaSampleCrash: { crashForTesting: jest.fn(async () => undefined) }
+}));
 jest.mock('@amazon-devices/react-native-kepler', () => ({
     TVFocusGuideView: require('react-native').View
 }));
