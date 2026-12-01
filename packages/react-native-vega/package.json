@@ -30,7 +30,7 @@
         "kepler/turbo-modules/*.cpp",
         "kepler/turbo-modules/*.h",
         "kepler/turbo-modules/generated/**",
-        "CMakeLists.txt",
+        "/CMakeLists.txt",
         "cmake/**",
         "react-native.config.js"
     ],

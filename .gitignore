@@ -119,3 +119,6 @@ packages/react-native-babel-plugin/svg-map.json
 packages/react-native-session-replay/assets/*
 
 .planning
+
+# Vega CI logs, packages and native host build
+/.vega-ci/
