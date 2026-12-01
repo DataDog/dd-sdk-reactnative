@@ -1,0 +1,30 @@
+.vega:
+    tags: ['macos:sequoia-arm64', 'specific:true']
+    rules:
+        - if: '$BUILD_BENCHMARK != "true"'
+    timeout: 2h
+    before_script:
+        - yarn install --immutable
+    artifacts:
+        name: 'vega-$CI_JOB_NAME_SLUG-$CI_COMMIT_SHORT_SHA'
+        when: always
+        expire_in: 1 week
+        paths:
+            - .vega-ci/artifacts/
+
+test:vega-example:
+    extends: .vega
+    stage: test
+    script:
+        - bash scripts/vega/ci.sh js
+
+build-examples:vega:
+    extends: .vega
+    stage: build-examples
+    # The SDK manager installs and activates a version in the runner account.
+    # Serialize these jobs when a runner account is reused between builds.
+    resource_group: vega-sdk
+    script:
+        - command -v cmake >/dev/null || brew install cmake
+        - command -v jq >/dev/null || brew install jq
+        - bash scripts/vega/ci.sh build
