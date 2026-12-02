@@ -22,6 +22,8 @@ Add `react-native-webview` to your application following the [official installat
 
 **Minimum React Native version**: React Native 0.75 or higher. The native iOS SDK is resolved through Swift Package Manager, which needs React Native 0.75 or higher.
 
+**`react-native-webview` version on iOS**: 15.x or lower. `react-native-webview` 16 removed the iOS `RNCWebViewManager` class, which this package extends, so the iOS build fails with version 16 or higher.
+
 ### Swift Package Manager (iOS)
 
 If your app uses React Native's Swift Package Manager integration (`npx react-native spm`, React Native 0.88 or higher) instead of CocoaPods, `react-native-webview` needs extra setup, because it does not ship a `Package.swift` yet:
