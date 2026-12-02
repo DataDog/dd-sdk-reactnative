@@ -10,11 +10,9 @@
   "dependencies": {
     "@datadog/mobile-react-native": "workspace:packages/core",
     "@datadog/mobile-react-native-session-replay": "workspace:packages/react-native-session-replay",
-    "@datadog/mobile-react-native-webview": "workspace:packages/react-native-webview",
     "@datadog/react-native-internal-testing-tools": "workspace:packages/internal-testing-tools",
     "react": "19.3.0",
-    "react-native": "0.88.1",
-    "react-native-webview": "patch:react-native-webview@npm%3A14.0.1#../.yarn/patches/react-native-webview-npm-14.0.1-5188b52144.patch"
+    "react-native": "0.88.1"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

@@ -19,8 +19,8 @@ import PackageDescription
 // react-native-webview ships no Package.swift: apps generate one with `npx react-native spm
 // scaffold`, which names the package and its product after the pod, `react-native-webview`, and
 // the autolinker puts it at libs/react-native-webview. The scaffolded manifest declares the app's
-// deployment target, and SwiftPM requires this package to declare at least the same, so an app
-// that targets a later iOS version than the one below fails to resolve this package.
+// deployment target, and SwiftPM rejects a dependency whose minimum is higher than this package's,
+// so apps set it to the version below. The steps are in this package's README.
 //
 // SwiftPM cannot compile Swift and Objective-C in one target, and the Swift code calls into
 // Objective-C and the other way around, so the sources are split in three:

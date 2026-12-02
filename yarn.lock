@@ -6634,7 +6634,6 @@ __metadata:
     "@babel/runtime": ^7.25.0
     "@datadog/mobile-react-native": "workspace:packages/core"
     "@datadog/mobile-react-native-session-replay": "workspace:packages/react-native-session-replay"
-    "@datadog/mobile-react-native-webview": "workspace:packages/react-native-webview"
     "@datadog/react-native-internal-testing-tools": "workspace:packages/internal-testing-tools"
     "@react-native-community/cli": 20.2.0
     "@react-native-community/cli-platform-android": 20.2.0
@@ -6648,7 +6647,6 @@ __metadata:
     prettier: 2.8.8
     react: 19.3.0
     react-native: 0.88.1
-    react-native-webview: "patch:react-native-webview@npm%3A14.0.1#../.yarn/patches/react-native-webview-npm-14.0.1-5188b52144.patch"
     typescript: ^6.0.3
   languageName: unknown
   linkType: soft
@@ -16935,32 +16933,6 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 1c843206108358faef5cd8e25834de729a90319c3fa3f765923536fdd99b86b07a3e850b89ebe6503725a022dd9dddd5de76ef6e102d290cc5935dcf9c60198d
-  languageName: node
-  linkType: hard
-
-"react-native-webview@npm:14.0.1":
-  version: 14.0.1
-  resolution: "react-native-webview@npm:14.0.1"
-  dependencies:
-    escape-string-regexp: ^4.0.0
-    invariant: 2.2.4
-  peerDependencies:
-    react: "*"
-    react-native: "*"
-  checksum: 79936364b8404240d30ca37530910673994ceb4f21e2ce1f9cd3042167e5cd6f52b4e001831d827bf0d5198fab25fcd089e286198d4af8ad962b8a1150f0dc77
-  languageName: node
-  linkType: hard
-
-"react-native-webview@patch:react-native-webview@npm%3A14.0.1#../.yarn/patches/react-native-webview-npm-14.0.1-5188b52144.patch::locator=DdSdkReactNativeSpmExample%40workspace%3Aexample-spm":
-  version: 14.0.1
-  resolution: "react-native-webview@patch:react-native-webview@npm%3A14.0.1#../.yarn/patches/react-native-webview-npm-14.0.1-5188b52144.patch::version=14.0.1&hash=435893&locator=DdSdkReactNativeSpmExample%40workspace%3Aexample-spm"
-  dependencies:
-    escape-string-regexp: ^4.0.0
-    invariant: 2.2.4
-  peerDependencies:
-    react: "*"
-    react-native: "*"
-  checksum: 36f0afbde1c9b47f8a18ed1af603376b921771115e30660e520caca64ca0b70a5381e82505435c7b1bf90e5014d83ed5c146ce644cd84a88944ae69764ecf4a4
   languageName: node
   linkType: hard
 

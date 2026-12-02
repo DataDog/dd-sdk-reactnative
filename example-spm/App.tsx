@@ -7,8 +7,8 @@
 /**
  * Example app for React Native's Swift Package Manager integration.
  *
- * It initializes the SDK, Session Replay and WebView tracking, sends a few events, and then reads
- * back what the native SDK recorded through the internal testing tools. The results are shown on
+ * It initializes the SDK and Session Replay, sends a few events, and then reads back what the
+ * native SDK recorded through the internal testing tools. The results are shown on
  * screen and logged with the `DD_SPM_TEST` prefix.
  */
 
@@ -26,7 +26,6 @@ import {
   SessionReplay,
   SessionReplayView,
 } from '@datadog/mobile-react-native-session-replay';
-import { WebView } from '@datadog/mobile-react-native-webview';
 import { InternalTesting } from '@datadog/react-native-internal-testing-tools';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -97,12 +96,6 @@ function App() {
             {line}
           </Text>
         ))}
-        <WebView
-          style={styles.webview}
-          allowedHosts={['example.com']}
-          source={{ html: '<h1>Datadog WebView tracking</h1>' }}
-          onLoadEnd={() => console.log('DD_SPM_TEST', 'WebView loaded')}
-        />
       </ScrollView>
     </View>
   );
@@ -112,7 +105,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, paddingTop: 60 },
   title: { fontSize: 22, fontWeight: '600', padding: 16 },
   line: { fontSize: 16, paddingHorizontal: 16, paddingVertical: 4 },
-  webview: { height: 200, marginTop: 16 },
 });
 
 export default App;

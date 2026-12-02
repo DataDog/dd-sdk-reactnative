@@ -6,12 +6,14 @@ integration (`npx react-native spm`) instead of CocoaPods. It is iOS only.
 The SDK supports this integration on React Native 0.88 and later. React Native 0.87 has a preview
 of it, which names packages differently, and the SDK does not support it.
 
-It links four packages from this repository:
+It links three packages from this repository:
 
 - `@datadog/mobile-react-native` (`packages/core`)
 - `@datadog/mobile-react-native-session-replay`
-- `@datadog/mobile-react-native-webview`
 - `@datadog/react-native-internal-testing-tools`
+
+It does not use `@datadog/mobile-react-native-webview`: see
+[WebView tracking](#webview-tracking).
 
 At launch, the app does these steps:
 
@@ -23,11 +25,16 @@ The results are shown on screen and logged with the `DD_SPM_TEST` prefix.
 
 ## Run the app
 
-1. Install the dependencies from the repository root:
+1. Install the dependencies from the repository root, and generate the Session Replay assets:
 
    ```sh
    yarn install
+   yarn workspace @datadog/mobile-react-native-session-replay build:assets
    ```
+
+   The Session Replay package declares `assets/assets.json` and `assets/assets.bin` as Swift
+   package resources. They are not committed, and SwiftPM fails the build when a declared resource
+   is missing. `yarn prepare` also creates them. The published npm package contains them.
 
 2. Create `example-spm/ddCredentials.js`. This file is ignored by git.
 
@@ -55,13 +62,7 @@ There is no `pod install` step. Xcode resolves the packages when it opens the pr
 This is what a customer does to move a React Native app from CocoaPods to Swift Package Manager:
 
 1. Create the app with the React Native 0.88 template.
-2. Generate a `Package.swift` for each native dependency that does not ship one:
-
-   ```sh
-   npx react-native spm scaffold
-   ```
-
-3. Convert the Xcode project:
+2. Convert the Xcode project:
 
    ```sh
    npx react-native spm add --deintegrate
@@ -72,7 +73,8 @@ This is what a customer does to move a React Native app from CocoaPods to Swift 
    are recorded in `ios/DdSdkReactNativeSpmExample.xcodeproj/.spm-injected.json`. To undo it, run
    `npx react-native spm deinit`.
 
-The Datadog packages need no scaffolding, because each one ships its own `Package.swift`.
+The Datadog packages need no scaffolding, because each one ships its own `Package.swift`. Apps
+with native dependencies that do not ship one generate it with `npx react-native spm scaffold`.
 
 ### Files to keep
 
@@ -98,33 +100,10 @@ When the SDK is installed with CocoaPods, `DdSdkNativeInitialization` is in the 
 `DdSdk.initFromNative()`, which the Objective-C setup uses, is in the `DatadogSDKReactNativeBridge`
 module when the SDK is installed with Swift Package Manager.
 
-## react-native-webview
+## WebView tracking
 
-`react-native-webview` does not ship a `Package.swift`. Its manifest comes from
-`npx react-native spm scaffold`. A scaffolded manifest is written into `node_modules`, so it is
-lost on the next install. Customers keep it with `patch-package`. This repository keeps it as a
-Yarn patch:
-
-- The patch is `.yarn/patches/react-native-webview-npm-14.0.1-5188b52144.patch`.
-- `react-native-webview` in `package.json` refers to the patch, so the patch applies only to
-  this app.
-
-The patch also adds the folly defines that React Native's CocoaPods setup sets
-(`FOLLY_NO_CONFIG`, `FOLLY_MOBILE`, `FOLLY_USE_LIBCPP` and `FOLLY_CFG_NO_COROUTINES`). Without
-them, `react-native-webview` does not compile, because the scaffolder does not add them.
-
-The app uses `react-native-webview` 14. Starting with version 16, `react-native-webview` no
-longer has `RNCWebViewManager`, which `@datadog/mobile-react-native-webview` extends.
-
-To regenerate the patch:
-
-1. Remove the patch from `package.json`.
-2. Run `yarn install` and `npx react-native spm scaffold`.
-3. Add the folly defines to `node_modules/react-native-webview/Package.swift`.
-4. Run `yarn patch react-native-webview@npm:14.0.1`.
-5. Copy the changed files into the directory that the command prints.
-6. Run `yarn patch-commit -s <directory>`.
-
-`yarn patch-commit` adds `resolutions` entries to the root `package.json` that apply the patch to
-every app in the repository. Remove those entries, and refer to the patch from this app's
-`package.json` only.
+`@datadog/mobile-react-native-webview` ships a `Package.swift`, but it depends on
+`react-native-webview`, which does not ship one yet. Apps have to generate and patch that manifest
+themselves (see the
+[package README](../packages/react-native-webview/README.md#swift-package-manager-ios)). This app
+leaves WebView out until `react-native-webview` supports Swift Package Manager.

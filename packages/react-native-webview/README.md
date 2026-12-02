@@ -22,6 +22,33 @@ Add `react-native-webview` to your application following the [official installat
 
 **Minimum React Native version**: React Native 0.75 or higher. The native iOS SDK is resolved through Swift Package Manager, which needs React Native 0.75 or higher.
 
+### Swift Package Manager (iOS)
+
+If your app uses React Native's Swift Package Manager integration (`npx react-native spm`, React Native 0.88 or higher) instead of CocoaPods, `react-native-webview` needs extra setup, because it does not ship a `Package.swift` yet:
+
+1. Generate a `Package.swift` for `react-native-webview`:
+
+   ```sh
+   npx react-native spm scaffold
+   ```
+
+2. Edit `node_modules/react-native-webview/Package.swift`:
+
+   - Add these defines to the target's `cxxSettings`. Without them, `react-native-webview` does not compile:
+
+     ```swift
+     .define("FOLLY_NO_CONFIG"),
+     .define("FOLLY_MOBILE", to: "1"),
+     .define("FOLLY_USE_LIBCPP", to: "1"),
+     .define("FOLLY_CFG_NO_COROUTINES", to: "1"),
+     ```
+
+   - Set `platforms` to `[.iOS("15.1")]`. The scaffolder uses your app's deployment target, and if it is higher than 15.1, `@datadog/mobile-react-native-webview` fails to resolve.
+
+3. The generated file is in `node_modules`, so the next install deletes it. Keep your changes with a patch, for example with `npx patch-package react-native-webview`.
+
+This setup was tested with `react-native-webview` 14.0.1.
+
 ### Instrument your web views
 
 Import `WebView` from `@datadog/mobile-react-native-webview` instead of `react-native-webview`:

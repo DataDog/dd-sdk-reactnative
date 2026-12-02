@@ -186,6 +186,8 @@ build-examples:ios-spm:
     timeout: 1h
     script:
         - yarn
+        # The Session Replay Package.swift declares these resources; they are not committed.
+        - yarn workspace @datadog/mobile-react-native-session-replay build:assets
         # Generates the Swift packages React Native's SwiftPM integration builds against
         # (example-spm/ios/build/, which is not committed).
         - (cd example-spm && yarn spm update --yes)
