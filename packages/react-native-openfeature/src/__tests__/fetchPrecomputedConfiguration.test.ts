@@ -243,7 +243,7 @@ describe('fetchPrecomputedConfiguration', () => {
             empty: 'null',
             list: '[1,"two"]',
             nested: '{"key":false}',
-            date: '"2026-01-01T00:00:00.000Z"'
+            date: '2026-01-01T00:00:00.000Z'
         });
         expect(configuration.precomputed?.context).toEqual({
             targetingKey: 'user-1',
@@ -255,6 +255,51 @@ describe('fetchPrecomputedConfiguration', () => {
             date: '2026-01-01T00:00:00.000Z'
         });
     });
+
+    it.each([
+        {
+            type: 'Date',
+            value: new Date('2026-01-01T00:00:00Z'),
+            expected: '2026-01-01T00:00:00.000Z'
+        },
+        {
+            type: 'string-valued toJSON',
+            value: { toJSON: () => 'US' },
+            expected: 'US'
+        }
+    ])(
+        'uses the same normalized $type attribute when refetching the saved context',
+        async ({ value, expected }) => {
+            const fetch = jest.fn().mockResolvedValue(response());
+            const configuration = await fetchPrecomputedConfiguration({
+                ...options,
+                context: ({
+                    targetingKey: 'user-1',
+                    attribute: value
+                } as unknown) as EvaluationContext,
+                fetch
+            });
+            const captured = getPrecomputedContext(
+                configurationFromString(configurationToString(configuration))
+            );
+            expect(captured).toEqual({
+                targetingKey: 'user-1',
+                attribute: expected
+            });
+            expect(request(fetch).subject.targeting_attributes).toEqual({
+                targetingKey: 'user-1',
+                attribute: expected
+            });
+
+            const refetch = jest.fn().mockResolvedValue(response());
+            await fetchPrecomputedConfiguration({
+                ...options,
+                context: captured as EvaluationContext,
+                fetch: refetch
+            });
+            expect(request(refetch).subject).toEqual(request(fetch).subject);
+        }
+    );
 
     it.each([{}, { targetingKey: '' }, { targetingKey: undefined }])(
         'supports anonymous context %j',

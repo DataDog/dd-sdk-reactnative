@@ -238,11 +238,13 @@ function tryCaptureContext(input: EvaluationContext) {
             const serialized =
                 typeof value === 'string' ? value : JSON.stringify(value);
             if (serialized !== undefined) {
-                attributes.push([key, serialized]);
-                entries.push([
+                const normalized =
+                    typeof value === 'string' ? value : JSON.parse(serialized);
+                attributes.push([
                     key,
-                    typeof value === 'string' ? value : JSON.parse(serialized)
+                    typeof normalized === 'string' ? normalized : serialized
                 ]);
+                entries.push([key, normalized]);
             }
         }
         return {

@@ -448,12 +448,12 @@ and the shared decoder's capabilities. It does not poll, retry, persist, or regi
 Fetch again for a different context. Diagnostics default to `DATADOG:`-prefixed console warnings.
 
 JSON values are captured before fetching. Attributes whose JSON representation is undefined,
-including functions and symbols, are omitted; dates use their JSON representation. Contexts
-must be objects (not arrays), with a string `targetingKey` when defined. Invalid context shapes,
-cyclic values, and BigInt reject with `INVALID_CONTEXT`. The returned context is detached from
-the caller. Evaluate with `getPrecomputedContext(configuration)`. With `DatadogCoreProvider`,
-an original context containing omitted or converted values does not match the snapshot; flags
-then return their defaults with `INVALID_CONTEXT`.
+including functions and symbols, are omitted. Dates and string-valued `toJSON()` results are
+sent and saved as strings. Contexts must be objects (not arrays), with a string `targetingKey`
+when defined. Invalid context shapes, cyclic values, and BigInt reject with `INVALID_CONTEXT`.
+The returned context is detached from the caller. Evaluate with `getPrecomputedContext(configuration)`.
+With `DatadogCoreProvider`, an original context containing omitted or converted values does not
+match the snapshot; flags then return their defaults with `INVALID_CONTEXT`.
 
 Selection follows the rules below but is sent in the POST body, so the rules URL-size limit
 does not apply. Flags are not filtered locally. `dd_assignment_token`, when present in the
