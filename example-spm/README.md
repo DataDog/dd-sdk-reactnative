@@ -25,17 +25,23 @@ The results are shown on screen and logged with the `DD_SPM_TEST` prefix.
 
 ## Run the app
 
-1. Install the dependencies from the repository root, and generate the Session Replay assets:
+1. Install the dependencies from the repository root, generate the Session Replay assets, and
+   generate the Swift packages that the Xcode project references:
 
    ```sh
    yarn install
    yarn workspace @datadog/mobile-react-native-session-replay build:assets
+   (cd example-spm && yarn spm update --yes)
    ```
 
    The Session Replay package declares `assets/assets.json` and `assets/assets.bin` as Swift
    package resources. They are not committed, and Swift Package Manager fails the build when a
    declared resource is missing. `yarn prepare` also creates them. The published npm package
    contains them.
+
+   `yarn spm update` generates `ios/build/`: the React Native xcframeworks, the codegen package, and
+   the autolinking package. They are not committed, so run it before you open the project in Xcode
+   on a fresh checkout.
 
 2. Create `example-spm/ddCredentials.js` with your credentials. Git ignores this file:
 
@@ -55,7 +61,7 @@ The results are shown on screen and logged with the `DD_SPM_TEST` prefix.
 4. Open `ios/DdSdkReactNativeSpmExample.xcodeproj` in Xcode and run the
    `DdSdkReactNativeSpmExample` scheme. You can also run `yarn ios`.
 
-There is no `pod install` step. Xcode resolves the packages when it opens the project, and the
+There is no `pod install` step. After `yarn spm update` has generated the packages, the
 `Sync SPM Autolinking` build phase regenerates the autolinking package on each build.
 
 ## How the app was set up
