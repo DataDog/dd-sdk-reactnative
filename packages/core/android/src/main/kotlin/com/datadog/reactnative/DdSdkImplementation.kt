@@ -61,7 +61,7 @@ class DdSdkImplementation(
         val nativeInitialization = DdSdkNativeInitialization(appContext, datadog, ddTelemetry)
         nativeInitialization.initialize(ddSdkConfiguration)
 
-        val activity = reactContext.currentActivity
+        val activity = reactContext.getCurrentActivity()
         if (ddSdkConfiguration.rumConfiguration != null && activity != null) {
             datadog.getRumMonitor()._getInternal()?.enableJankStatsTracking(activity)
         }
