@@ -212,21 +212,17 @@ function normalizeAssignmentToken(
 }
 
 function redactCredentialError(error: unknown, fallback: Error): Error {
-    try {
-        const name = getCancellationErrorName(error);
-        if (name) {
-            const sanitized = new Error(
-                name === 'AbortError'
-                    ? 'Assignment download aborted'
-                    : 'Assignment download timed out'
-            );
-            sanitized.name = name;
-            return sanitized;
-        }
-    } catch {
-        // Custom transports can expose credentials through error accessors too.
+    const name = getCancellationErrorName(error);
+    if (!name) {
+        return fallback;
     }
-    return fallback;
+    const sanitized = new Error(
+        name === 'AbortError'
+            ? 'Assignment download aborted'
+            : 'Assignment download timed out'
+    );
+    sanitized.name = name;
+    return sanitized;
 }
 
 async function isAssignmentAuthorizationRejection(

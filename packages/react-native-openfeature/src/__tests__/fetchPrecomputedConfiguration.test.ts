@@ -895,6 +895,25 @@ describe('fetchPrecomputedConfiguration', () => {
             }
         );
 
+        it('uses the safe fallback when an error name accessor throws', async () => {
+            const error = Object.defineProperty(new Error(token), 'name', {
+                get() {
+                    throw new Error(token);
+                }
+            });
+            const fetch = jest.fn().mockRejectedValue(error);
+            const failure = await fetchPrecomputedConfiguration({
+                ...options,
+                fetch,
+                context: { ...options.context, dd_assignment_token: token }
+            }).catch(caught => caught);
+            expect(failure.message).toBe(
+                'Failed to fetch flag configuration: transport error'
+            );
+            expect(failure.stack).not.toContain(token);
+            expect(failure.cause).toBeUndefined();
+        });
+
         it.each(['AbortError', 'TimeoutError'])(
             'preserves %s classification with a fixed message',
             async name => {
