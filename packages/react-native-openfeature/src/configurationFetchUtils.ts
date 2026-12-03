@@ -78,12 +78,25 @@ export async function getErrorMessage(response: Response): Promise<string> {
                 return detail;
             }
         } catch (error) {
-            const name = (error as Error)?.name;
-            if (name === 'AbortError' || name === 'TimeoutError') {
+            if (getCancellationErrorName(error)) {
                 throw error;
             }
             // Preserve the HTTP failure even when its error body is not valid JSON.
         }
     }
     return response.statusText || `HTTP ${response.status}`;
+}
+
+export function getCancellationErrorName(
+    error: unknown
+): 'AbortError' | 'TimeoutError' | undefined {
+    try {
+        const name = (error as { name?: unknown } | null)?.name;
+        if (name === 'AbortError' || name === 'TimeoutError') {
+            return name;
+        }
+    } catch {
+        // Custom errors can throw while reading their name.
+    }
+    return undefined;
 }

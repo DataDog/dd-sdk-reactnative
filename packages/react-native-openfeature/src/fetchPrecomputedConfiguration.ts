@@ -22,6 +22,7 @@ import type { ConfigurationFetchLogger } from './configurationFetchTypes';
 import {
     buildConfigurationUrl,
     defaultLogger,
+    getCancellationErrorName,
     getErrorMessage,
     reportIgnoredSelection
 } from './configurationFetchUtils';
@@ -212,8 +213,8 @@ function normalizeAssignmentToken(
 
 function redactCredentialError(error: unknown, fallback: Error): Error {
     try {
-        const name = (error as Error)?.name;
-        if (name === 'AbortError' || name === 'TimeoutError') {
+        const name = getCancellationErrorName(error);
+        if (name) {
             const sanitized = new Error(
                 name === 'AbortError'
                     ? 'Assignment download aborted'
@@ -244,8 +245,7 @@ async function isAssignmentAuthorizationRejection(
             )
         );
     } catch (error) {
-        const name = (error as Error)?.name;
-        if (name === 'AbortError' || name === 'TimeoutError') {
+        if (getCancellationErrorName(error)) {
             throw error;
         }
         return false;
