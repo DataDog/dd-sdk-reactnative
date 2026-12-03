@@ -6,6 +6,7 @@
 
 import { buildEndpointHost } from '@datadog/flagging-core';
 
+import type { ConfigurationFetchLogger } from './configurationFetchTypes';
 import { reportSelectionError } from './flagSelection';
 
 const FLAG_SELECTION_IGNORED_REASONS: ReadonlySet<string> = new Set([
@@ -17,7 +18,7 @@ const FLAG_SELECTION_IGNORED_REASONS: ReadonlySet<string> = new Set([
 ]);
 const MAX_FLAG_SELECTION_IGNORED_REASON_LENGTH = 32;
 
-export const defaultLogger = {
+export const defaultLogger: ConfigurationFetchLogger = {
     error(message: string): void {
         // Fetching must not load the native SDK; warnings also avoid LogBox errors.
         // eslint-disable-next-line no-console
@@ -44,7 +45,7 @@ export function buildConfigurationUrl(
 
 export function reportIgnoredSelection(
     response: Response,
-    logger: { error(message: string): void }
+    logger: ConfigurationFetchLogger
 ): void {
     const value = response.headers?.get('DD-Flag-Selection-Ignored');
     if (value) {

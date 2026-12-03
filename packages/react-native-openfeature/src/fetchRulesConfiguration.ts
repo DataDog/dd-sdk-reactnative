@@ -8,6 +8,7 @@ import { configurationFromRulesBinary } from '@datadog/flagging-core/rules-based
 import type { FlagSelection, FlagsConfiguration } from '@datadog/flagging-core';
 import { timeStampNow } from '@datadog/flagging-core';
 
+import type { ConfigurationFetchLogger } from './configurationFetchTypes';
 import {
     buildConfigurationUrl,
     defaultLogger,
@@ -27,7 +28,7 @@ export interface RulesConfigurationFetchOptions {
     /** Request flags matching any of these tags or key patterns. Invalid or over-limit selections are not sent. */
     flagSelection?: FlagSelection;
     /** Reports dropped or server-ignored selections. Defaults to a prefixed console warning. */
-    logger?: { error(message: string): void };
+    logger?: ConfigurationFetchLogger;
     fetch?: typeof globalThis.fetch;
     signal?: AbortSignal;
 }

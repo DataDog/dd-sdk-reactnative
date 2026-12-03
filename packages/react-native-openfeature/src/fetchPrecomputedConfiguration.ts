@@ -18,6 +18,7 @@ import {
 } from '@openfeature/web-sdk';
 import type { EvaluationContext } from '@openfeature/web-sdk';
 
+import type { ConfigurationFetchLogger } from './configurationFetchTypes';
 import {
     buildConfigurationUrl,
     defaultLogger,
@@ -41,7 +42,7 @@ export interface PrecomputedConfigurationFetchOptions {
     /** Request matching tags or key patterns. Invalid or over-limit selections are not sent. */
     flagSelection?: FlagSelection;
     /** Reports selection and assignment-token diagnostics. Defaults to a prefixed console warning. */
-    logger?: { error(message: string): void };
+    logger?: ConfigurationFetchLogger;
     fetch?: typeof globalThis.fetch;
     signal?: AbortSignal;
 }
@@ -194,7 +195,7 @@ function captureContext(input: EvaluationContext) {
 
 function normalizeAssignmentToken(
     value: unknown,
-    logger: { error(message: string): void }
+    logger: ConfigurationFetchLogger
 ): string | undefined {
     if (value === undefined || value === null || value === '') {
         return undefined;
