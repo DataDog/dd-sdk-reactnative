@@ -79,42 +79,12 @@ export async function fetchPrecomputedConfiguration(
         }
     });
     const fetchedAt = timeStampNow();
-    const fetchImplementation = options.fetch ?? globalThis.fetch;
-    let response: Response;
-    let authorizationRejected: boolean;
-    try {
-        response = await fetchImplementation(url, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/vnd.api+json',
-                'dd-client-token': options.clientToken,
-                'DD-Client-Library-Language': 'react-native',
-                'DD-Client-Library-Version': version,
-                'X-DD-FEATURE-FLAGS-CAPABILITIES': capabilities,
-                ...(options.applicationId && {
-                    'dd-application-id': options.applicationId
-                }),
-                ...(assignmentToken && {
-                    'DD-Assignment-Token': assignmentToken
-                })
-            },
-            body,
-            signal: options.signal
-        });
-        authorizationRejected = await isAssignmentAuthorizationRejection(
-            response
-        );
-    } catch (error) {
-        if (!assignmentToken) {
-            throw error;
-        }
-        throw redactCredentialError(
-            error,
-            new GeneralError(
-                'Failed to fetch flag configuration: transport error'
-            )
-        );
-    }
+    const { response, authorizationRejected } = await sendRequest(
+        url,
+        body,
+        options,
+        assignmentToken
+    );
     if (authorizationRejected) {
         throw Object.assign(
             new GeneralError('Assignment authorization failed'),
@@ -164,6 +134,49 @@ export async function fetchPrecomputedConfiguration(
         reportIgnoredSelection(response, logger);
     }
     return configuration;
+}
+
+async function sendRequest(
+    url: string,
+    body: string,
+    options: PrecomputedConfigurationFetchOptions,
+    assignmentToken: string | undefined
+): Promise<{ response: Response; authorizationRejected: boolean }> {
+    const fetchImplementation = options.fetch ?? globalThis.fetch;
+    try {
+        const response = await fetchImplementation(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/vnd.api+json',
+                'dd-client-token': options.clientToken,
+                'DD-Client-Library-Language': 'react-native',
+                'DD-Client-Library-Version': version,
+                'X-DD-FEATURE-FLAGS-CAPABILITIES': capabilities,
+                ...(options.applicationId && {
+                    'dd-application-id': options.applicationId
+                }),
+                ...(assignmentToken && {
+                    'DD-Assignment-Token': assignmentToken
+                })
+            },
+            body,
+            signal: options.signal
+        });
+        const authorizationRejected = await isAssignmentAuthorizationRejection(
+            response
+        );
+        return { response, authorizationRejected };
+    } catch (error) {
+        if (!assignmentToken) {
+            throw error;
+        }
+        throw redactCredentialError(
+            error,
+            new GeneralError(
+                'Failed to fetch flag configuration: transport error'
+            )
+        );
+    }
 }
 
 function captureContext(input: EvaluationContext) {
