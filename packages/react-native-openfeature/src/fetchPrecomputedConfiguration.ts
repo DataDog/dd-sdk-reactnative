@@ -153,9 +153,19 @@ export async function fetchPrecomputedConfiguration(
 }
 
 function captureContext(input: EvaluationContext) {
+    const captured = tryCaptureContext(input);
+    if (captured) {
+        return captured;
+    }
+    throw new InvalidContextError(
+        'Precomputed context must be a JSON-serializable object with an optional string targetingKey'
+    );
+}
+
+function tryCaptureContext(input: EvaluationContext) {
     try {
         if (!input || typeof input !== 'object' || Array.isArray(input)) {
-            throw new Error();
+            return undefined;
         }
         const assignmentToken = input.dd_assignment_token;
         const entries: Array<[string, unknown]> = [];
@@ -170,7 +180,7 @@ function captureContext(input: EvaluationContext) {
                 value !== undefined &&
                 typeof value !== 'string'
             ) {
-                throw new Error();
+                return undefined;
             }
             const serialized =
                 typeof value === 'string' ? value : JSON.stringify(value);
@@ -188,9 +198,7 @@ function captureContext(input: EvaluationContext) {
             assignmentToken
         };
     } catch {
-        throw new InvalidContextError(
-            'Precomputed context must be a JSON-serializable object with an optional string targetingKey'
-        );
+        return undefined;
     }
 }
 
