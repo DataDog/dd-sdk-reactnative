@@ -7,20 +7,16 @@
 import { InternalLog } from '../InternalLog';
 import { SdkVerbosity } from '../config/types/SdkVerbosity';
 
+import type { TrackingAssignment } from './assignment';
 import type { EvaluationContext, PrimitiveValue } from './types';
 
-export interface FlagCacheEntry {
+export interface FlagCacheEntry extends TrackingAssignment {
     key: string;
     value: unknown;
-    allocationKey: string;
-    variationKey: string;
     variationType: string;
     variationValue: string;
     reason: string;
-    doLog: boolean;
     extraLogging: Record<string, unknown>;
-    // The iOS and Android bridges use decimal strings to preserve integer precision.
-    serialId?: string;
 }
 
 export const processEvaluationContext = (

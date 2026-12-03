@@ -24,6 +24,7 @@ import type {
     ResolutionDetails
 } from '@openfeature/web-sdk';
 
+import { capturedAssignment } from './assignment';
 import { DatadogCoreEvaluationProvider } from './datadogCoreProvider';
 import { withoutAssignmentToken } from './mappers';
 
@@ -98,7 +99,7 @@ export class OfflineEvaluation implements OfflineEvaluator {
                             variationValue: flag.value as JsonValue,
                             reason: flag.reason,
                             doLog: flag.doLog,
-                            // The native decoder does not keep the split serial ID; read it from the wire.
+                            features: flag.features,
                             serialId:
                                 precomputed.response.data.attributes.flags[key]
                                     ?.serialId
@@ -224,7 +225,9 @@ export class OfflineEvaluation implements OfflineEvaluator {
             : undefined;
         const serialId = result.flagMetadata?.__dd_split_serial_id;
         const serial =
-            typeof serialId === 'number' ? { serialId: String(serialId) } : {};
+            typeof serialId === 'number' || typeof serialId === 'string'
+                ? { serialId: String(serialId) }
+                : {};
         const flag: FlagCacheEntry = precomputed
             ? { ...precomputed, ...serial }
             : {
@@ -240,7 +243,8 @@ export class OfflineEvaluation implements OfflineEvaluator {
                   reason: result.reason ?? 'UNKNOWN',
                   doLog: result.flagMetadata?.doLog === true,
                   extraLogging: {},
-                  ...serial
+                  ...serial,
+                  ...capturedAssignment(result.flagMetadata)?.assignment
               };
         // Even doLog=false evaluations reach native code: RUM tracking is independent of exposures.
         return { details, exposure: { flag, context: this.context } };

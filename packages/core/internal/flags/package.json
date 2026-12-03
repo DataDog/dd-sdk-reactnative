@@ -1,0 +1,6 @@
+{
+    "private": true,
+    "main": "../../lib/commonjs/internalFlags.js",
+    "module": "../../lib/module/internalFlags.js",
+    "types": "../../lib/typescript/internalFlags.d.ts"
+}

@@ -6,6 +6,7 @@
 
 import { InternalLog } from '../../InternalLog';
 import { SdkVerbosity } from '../../config/types/SdkVerbosity';
+import { assignmentExtras } from '../assignment';
 import type { FlagCacheEntry } from '../internal';
 
 import type {
@@ -152,9 +153,8 @@ const toFlagCacheEntry = (
         return null;
     }
 
-    // The released decoder's payload omits serialId. The OpenFeature offline adapter adds it from
-    // the evaluator's metadata, for both precomputed and rules flags.
     return {
+        ...assignmentExtras(flag as Partial<FlagCacheEntry>),
         key,
         value: variationValue,
         allocationKey,

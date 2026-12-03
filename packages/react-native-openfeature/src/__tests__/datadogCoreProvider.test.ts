@@ -74,7 +74,7 @@ describe('DatadogCoreProvider', () => {
 
     it('pins the evaluator to the React Native-tested version without a semver range', () => {
         expect(packageJson.dependencies['@datadog/flagging-core']).toBe(
-            '3.1.1'
+            '3.6.0'
         );
     });
 
@@ -359,7 +359,11 @@ describe('DatadogCoreProvider', () => {
             value: true,
             reason: 'ERROR',
             errorCode: ErrorCode.PROVIDER_NOT_READY,
-            errorMessage: 'No flags configuration has been set'
+            errorMessage: 'No flags configuration has been set',
+            flagMetadata: {
+                __dd_eval_timestamp_ms: expect.any(Number),
+                __dd_observe_full_evaluation_data: false
+            }
         });
     });
 
@@ -399,7 +403,11 @@ describe('DatadogCoreProvider', () => {
                 value: true,
                 reason: 'ERROR',
                 errorCode: ErrorCode.PARSE_ERROR,
-                errorMessage: 'Flags configuration must be an object'
+                errorMessage: 'Flags configuration must be an object',
+                flagMetadata: {
+                    __dd_eval_timestamp_ms: expect.any(Number),
+                    __dd_observe_full_evaluation_data: false
+                }
             });
         }
     );

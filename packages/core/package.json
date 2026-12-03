@@ -20,6 +20,7 @@
         "src/**",
         "lib/**",
         "scripts/**",
+        "internal/flags/package.json",
         "android/build.gradle",
         "android/detekt.yml",
         "android/gradle.properties",
@@ -43,6 +44,11 @@
             "import": "./lib/module/index.js",
             "require": "./lib/commonjs/index.js",
             "types": "./lib/typescript/index.d.ts"
+        },
+        "./internal/flags": {
+            "types": "./lib/typescript/internalFlags.d.ts",
+            "import": "./lib/module/internalFlags.js",
+            "require": "./lib/commonjs/internalFlags.js"
         },
         "./internal": {
             "import": "./lib/module/internal.js",

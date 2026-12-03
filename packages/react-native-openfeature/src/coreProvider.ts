@@ -4,6 +4,7 @@
  * Copyright 2016-Present Datadog, Inc.
  */
 
+import { assignmentsByDetails } from '@datadog/mobile-react-native/internal/flags';
 import { DdFlags } from '@datadog/mobile-react-native';
 import type { FlagDetails, FlagsClient } from '@datadog/mobile-react-native';
 import { OpenFeatureEventEmitter, ErrorCode } from '@openfeature/web-sdk';
@@ -18,6 +19,8 @@ import type {
     ProviderEventEmitter,
     ProviderEvents
 } from '@openfeature/web-sdk';
+
+import { nativeReads, rememberAssignment } from './assignment';
 
 export interface DatadogOpenFeatureProviderOptions {
     /**
@@ -68,7 +71,7 @@ export abstract class DatadogCoreOpenFeatureProvider implements Provider {
             flagKey,
             defaultValue
         );
-        return toFlagResolution(details);
+        return toFlagResolution(details, _context);
     }
 
     resolveStringEvaluation(
@@ -81,7 +84,7 @@ export abstract class DatadogCoreOpenFeatureProvider implements Provider {
             flagKey,
             defaultValue
         );
-        return toFlagResolution(details);
+        return toFlagResolution(details, _context);
     }
 
     resolveNumberEvaluation(
@@ -94,7 +97,7 @@ export abstract class DatadogCoreOpenFeatureProvider implements Provider {
             flagKey,
             defaultValue
         );
-        return toFlagResolution(details);
+        return toFlagResolution(details, _context);
     }
 
     resolveObjectEvaluation<T extends JsonValue>(
@@ -112,11 +115,14 @@ export abstract class DatadogCoreOpenFeatureProvider implements Provider {
             flagKey,
             defaultValue
         );
-        return toFlagResolution(details);
+        return toFlagResolution(details, _context);
     }
 }
 
-const toFlagResolution = <T>(details: FlagDetails<T>): ResolutionDetails<T> => {
+const toFlagResolution = <T>(
+    details: FlagDetails<T>,
+    context: OFEvaluationContext
+): ResolutionDetails<T> => {
     const {
         value,
         reason,
@@ -138,5 +144,13 @@ const toFlagResolution = <T>(details: FlagDetails<T>): ResolutionDetails<T> => {
         errorMessage
     };
 
+    const assignment = assignmentsByDetails?.get(details);
+    if (assignment) {
+        result.flagMetadata ??= {};
+        rememberAssignment(result.flagMetadata, assignment, true);
+        nativeReads.add(context);
+    } else {
+        nativeReads.delete(context);
+    }
     return result;
 };

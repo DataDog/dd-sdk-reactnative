@@ -369,8 +369,9 @@ The hooks do not initialize, shut down, or change consent for the shared native 
 Tracking destinations are configured on the native SDK, not on individual hooks. The core
 SDK's site selects the default endpoints. For custom intake routing, pass
 `customExposureEndpoint` to `DdFlags.enable()` before creating clients. It accepts a
-base URL; the RN bridge appends `/api/v2/exposures`. These hooks do not emit evaluation
-events. RUM's endpoint is configured separately when initializing RUM. These overrides
+base URL; the RN bridge appends `/api/v2/exposures`. Add `createDatadogEvaluationLoggingHook`
+for native evaluation counts; `customEvaluationEndpoint` selects their base URL. RUM's
+endpoint is configured separately when initializing RUM. These overrides
 do not change configuration fetching.
 
 The exposure hook requires `initialize()`. The RUM hook is active as soon as it is
@@ -435,6 +436,37 @@ Use matching core and OpenFeature package releases containing the tracking APIs.
 package is missing a required tracking helper, the exposure hook warns once when initialized
 and the RUM hook warns once when created. The affected hook stays inactive; flag evaluation
 continues. Repeated evaluations do not repeat the warning.
+
+### Record exposures in your own data store
+
+Register `createDatadogExposureHook` on your OpenFeature client. Its callback runs on the
+JavaScript thread before the flag read returns. Queue work in the callback and perform I/O later.
+
+```ts
+const exposureHook = createDatadogExposureHook(event => {
+    if (event.shouldSend) {
+        queueExposure(event.flagKey, event.targetingKey, event.features);
+    }
+});
+client.addHooks(...exposureHook.hooks);
+```
+
+The callback receives each completed evaluation while tracking consent is granted. `isExposure`
+identifies a successful, loggable assignment; `isCacheHit` identifies a repeat. `shouldSend`
+identifies the first exposure for a flag, subject, allocation, variant and split in this hook's
+cache. `features` contains the selected assignment's `HOOK` features with their original types.
+Reuse the hook for the life of the client. Its cache holds the 1,000 most recent flag/subject
+pairs, scoped by OpenFeature domain, and clears on `shutdown()`.
+
+The hook observes consent supplied through the React Native initialization configuration and
+`DdSdkReactNative.setTrackingConsent`. Set consent through React Native whenever your app changes
+it. Unknown, pending and denied consent leave the callback and its cache idle. Native-only
+consent changes remain visible to the native SDK only.
+
+With `DatadogCoreProvider`, registering only this hook records exposures in your application.
+Add the native logging hooks to send Datadog events. With `DatadogOpenFeatureProvider`,
+`DdFlags.enable({ trackExposures: false })` turns off Datadog exposure logging. Native delivery
+uses its own consent, cache and storage: `shouldSend` describes the customer's callback decision.
 
 ### Offline initialization
 

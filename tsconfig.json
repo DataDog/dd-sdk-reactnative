@@ -2,6 +2,7 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
+      "@datadog/mobile-react-native/internal/flags": ["./packages/core/src/internalFlags"],
       "@datadog/mobile-react-native": [
         "./packages/core/src"
       ]

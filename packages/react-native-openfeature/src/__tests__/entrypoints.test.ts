@@ -24,11 +24,11 @@ jest.mock('@datadog/flagging-core/rules-based', () => {
 });
 
 describe('package entry points', () => {
-    it('does not expose independent evaluation logging before native privacy support', () => {
-        expect(OpenFeatureSdk).not.toHaveProperty(
-            'createDatadogEvaluationLoggingHook'
+    it('exposes the protected evaluation operation and its OpenFeature hook', () => {
+        expect(typeof OpenFeatureSdk.createDatadogEvaluationLoggingHook).toBe(
+            'function'
         );
-        expect(DatadogSdk).not.toHaveProperty('__ddTrackFlagEvaluationEvent');
+        expect(typeof DatadogSdk.__ddTrackFlagEvaluationEvent).toBe('function');
     });
 
     it('keeps the rules-based parser out of the main entry', () => {

@@ -12,6 +12,9 @@ import type { DatadogOpenFeatureProviderOptions } from './provider';
 import { enrichWithRumUser } from './rumContext';
 import type { EnrichableEvaluationContext } from './rumContext';
 
+export { createDatadogExposureHook } from './exposureHook';
+export type { ExposureEvaluation } from './exposureHook';
+
 export {
     DatadogOpenFeatureProvider,
     DatadogOfflineOpenFeatureProvider,

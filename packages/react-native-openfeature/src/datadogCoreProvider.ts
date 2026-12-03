@@ -7,9 +7,18 @@
 import type {
     FlagsConfiguration,
     FlagsConfigurationError,
+    PrecomputedConfiguration,
+    PrecomputedFlag,
     FlagTypeToValue
 } from '@datadog/flagging-core';
-import { evaluate, getFlagsConfigurationError } from '@datadog/flagging-core';
+import {
+    configMatchesContext,
+    evaluate,
+    featuresWithPrefix,
+    METADATA_FEATURE_PREFIX,
+    getFlagsConfigurationError
+} from '@datadog/flagging-core';
+import { assignmentExtras } from '@datadog/mobile-react-native/internal/flags';
 import {
     InvalidContextError,
     OpenFeatureEventEmitter,
@@ -30,6 +39,7 @@ import type {
     ResolutionDetails
 } from '@openfeature/web-sdk';
 
+import { rememberAssignment } from './assignment';
 import {
     withoutAssignmentToken,
     withoutEmbeddedAssignmentToken
@@ -183,31 +193,73 @@ export class DatadogCoreEvaluationProvider implements Provider {
         context: EvaluationContext,
         logger: Logger
     ): ResolutionDetails<FlagTypeToValue<T>> {
+        const evaluationContext = withoutAssignmentToken(context);
         const details = evaluate(
             this.evaluationConfiguration,
             type,
             flagKey,
             defaultValue,
-            withoutAssignmentToken(context),
+            evaluationContext,
             logger
         );
+        const metadata = details.flagMetadata;
         if (
-            this.flagsConfigurationId === undefined ||
-            details.flagMetadata?.doLog !== true ||
-            typeof details.flagMetadata?.allocationKey !== 'string' ||
-            details.variant == null
+            !details.errorCode &&
+            metadata &&
+            typeof metadata.allocationKey === 'string' &&
+            details.variant !== undefined
         ) {
-            return details;
-        }
-
-        // Preserve the browser provider's configuration identity for consumers of evaluation metadata.
-        return {
-            ...details,
-            flagMetadata: {
-                ...details.flagMetadata,
-                __dd_core_configuration_id: this.flagsConfigurationId
+            const config = this.evaluationConfiguration;
+            const snapshot =
+                config?.precomputed &&
+                configMatchesContext(config, evaluationContext)
+                    ? this.precomputedAssignment(config.precomputed, flagKey)
+                    : undefined;
+            if (
+                this.flagsConfigurationId !== undefined &&
+                metadata.doLog === true
+            ) {
+                details.flagMetadata = {
+                    ...metadata,
+                    __dd_core_configuration_id: this.flagsConfigurationId
+                };
             }
-        };
+            // Rules expose HOOK features and the serial ID from the winning evaluation; native event routes require a snapshot.
+            const hooks =
+                !snapshot &&
+                featuresWithPrefix(metadata, METADATA_FEATURE_PREFIX);
+            const extras = snapshot ?? {
+                serialId: metadata.__dd_split_serial_id,
+                features: hooks
+                    ? Object.entries(hooks).map(([key, value]) => ({
+                          key,
+                          value,
+                          destinations: ['HOOK']
+                      }))
+                    : undefined
+            };
+            if (!assignmentExtras) {
+                return details;
+            }
+            rememberAssignment(
+                details.flagMetadata ?? metadata,
+                {
+                    allocationKey: metadata.allocationKey,
+                    variationKey: details.variant,
+                    doLog: metadata.doLog === true,
+                    ...assignmentExtras(extras, false)
+                },
+                false
+            );
+        }
+        return details;
+    }
+
+    protected precomputedAssignment(
+        configuration: PrecomputedConfiguration,
+        key: string
+    ): PrecomputedFlag | undefined {
+        return configuration.response.data.attributes.flags[key];
     }
 
     private canEvaluateCurrentContext(): boolean {

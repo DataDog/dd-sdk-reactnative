@@ -9,6 +9,7 @@ import { SdkVerbosity } from '../config/types/SdkVerbosity';
 import type { DdNativeFlagsType } from '../nativeModulesTypes';
 import { getNativeDdFlags } from '../specs/NativeDdFlags';
 
+import { assignmentsByDetails } from './assignment';
 // Imported directly (not via the module index): context matching is an internal helper,
 // used here only to detect a runtime context an offline precomputed configuration cannot honor.
 import { contextMatchesConfiguration } from './configuration/context';
@@ -496,6 +497,7 @@ export class FlagsClient {
                 type
             );
             if (!details.errorCode && exposure) {
+                assignmentsByDetails.set(details, exposure.flag);
                 this.track(exposure.flag, exposure.context);
             }
             return details;
@@ -558,6 +560,7 @@ export class FlagsClient {
             reason: flag.reason
         };
 
+        assignmentsByDetails.set(details, flag);
         return details;
     };
 

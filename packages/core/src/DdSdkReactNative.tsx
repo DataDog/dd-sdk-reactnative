@@ -42,6 +42,7 @@ import { DdSdk } from './sdk/DdSdk';
 import { GlobalState } from './sdk/GlobalState/GlobalState';
 import { UserInfoSingleton } from './sdk/UserInfoSingleton/UserInfoSingleton';
 import type { UserInfo } from './sdk/UserInfoSingleton/types';
+import { withTrackingConsent } from './sdk/trackingConsent';
 import { adaptLongTaskThreshold } from './utils/longTasksUtils';
 import { version as sdkVersion } from './version';
 
@@ -97,8 +98,10 @@ export class DdSdkReactNative {
 
         registerNativeBridge();
 
-        await DdSdk.initialize(
-            DdSdkReactNative.buildConfiguration(configuration, params)
+        await withTrackingConsent(configuration.trackingConsent, () =>
+            DdSdk.initialize(
+                DdSdkReactNative.buildConfiguration(configuration, params)
+            )
         );
 
         InternalLog.log('Datadog SDK was initialized', SdkVerbosity.INFO);
@@ -388,7 +391,9 @@ export class DdSdkReactNative {
      */
     static setTrackingConsent = (consent: TrackingConsent): Promise<void> => {
         InternalLog.log(`Setting consent ${consent}`, SdkVerbosity.DEBUG);
-        return DdSdk.setTrackingConsent(consent);
+        return withTrackingConsent(consent, () =>
+            DdSdk.setTrackingConsent(consent)
+        );
     };
 
     /**

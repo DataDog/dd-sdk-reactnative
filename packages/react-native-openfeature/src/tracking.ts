@@ -12,6 +12,7 @@ import type {
     HookContext
 } from '@openfeature/web-sdk';
 
+import { capturedAssignment, nativeReads } from './assignment';
 import { toDdContext } from './mappers';
 
 export interface DatadogTrackingHooksOptions {
@@ -37,7 +38,10 @@ export function createDatadogExposureLoggingHook(
 ): DatadogTrackingHooks {
     const clientName = options.clientName ?? 'default';
     return createHook('__ddTrackFlagExposure', (context, details) => {
-        if (details.flagMetadata?.doLog !== true) {
+        if (
+            capturedAssignment(details.flagMetadata)?.nativeTracked ||
+            details.flagMetadata?.doLog !== true
+        ) {
             return;
         }
         const flag = toAssignment(details);
@@ -59,6 +63,12 @@ export function createDatadogEvaluationLoggingHook(
 ): DatadogTrackingHooks {
     const clientName = options.clientName ?? 'default';
     return createHook('__ddTrackFlagEvaluationEvent', (context, details) => {
+        if (
+            capturedAssignment(details.flagMetadata)?.nativeTracked ||
+            nativeReads.has(context.context)
+        ) {
+            return;
+        }
         DatadogSdk.__ddTrackFlagEvaluationEvent(
             clientName,
             context.flagKey,
@@ -86,6 +96,7 @@ export function createDatadogRumTrackingHook(
         '__ddTrackFlagRumEvaluation',
         (context, details) => {
             if (
+                !capturedAssignment(details.flagMetadata)?.nativeTracked &&
                 !details.errorCode &&
                 details.reason !== 'ERROR' &&
                 details.variant != null
@@ -188,6 +199,23 @@ function createHook(
 }
 
 function toAssignment(details: EvaluationDetails<FlagValue>) {
+    const captured = capturedAssignment(details.flagMetadata);
+    if (captured && !details.errorCode && details.reason !== 'ERROR') {
+        const {
+            allocationKey,
+            variationKey,
+            doLog,
+            serialId,
+            features
+        } = captured.assignment;
+        return {
+            allocationKey,
+            variationKey,
+            doLog,
+            ...(serialId !== undefined && { serialId }),
+            ...(features && { features })
+        };
+    }
     const allocationKey = details.flagMetadata?.allocationKey;
     if (
         details.errorCode ||

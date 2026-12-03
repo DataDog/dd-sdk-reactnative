@@ -4,11 +4,20 @@
  * Copyright 2016-Present Datadog, Inc.
  */
 
-import { configurationToString } from '@datadog/flagging-core/rules-based';
+import {
+    configurationToString,
+    encodePrecomputedFlagKey
+} from '@datadog/flagging-core/rules-based';
 import { getMD5Hash } from '@datadog/flagging-core';
-import type { FlagsConfiguration } from '@datadog/flagging-core';
+import type {
+    FlagsConfiguration,
+    PrecomputedConfiguration
+} from '@datadog/flagging-core';
 
 import { DatadogCoreEvaluationProvider } from './datadogCoreProvider';
+
+export { createDatadogExposureHook } from './exposureHook';
+export type { ExposureEvaluation } from './exposureHook';
 
 // Rules parsing loads Protobuf-ES. Keep it behind this entry, as the browser SDK does.
 export { configurationFromString as coreConfigurationFromString } from '@datadog/flagging-core/rules-based';
@@ -24,6 +33,18 @@ export type { FlagsConfiguration } from '@datadog/flagging-core';
  */
 export class DatadogCoreProvider extends DatadogCoreEvaluationProvider {
     private fallbackConfigurationSequence = 0;
+
+    protected precomputedAssignment(
+        configuration: PrecomputedConfiguration,
+        key: string
+    ) {
+        const { flags, obfuscation } = configuration.response.data.attributes;
+        if (obfuscation) {
+            const encoded = encodePrecomputedFlagKey(key, obfuscation);
+            return 'key' in encoded ? flags[encoded.key] : undefined;
+        }
+        return flags[key];
+    }
 
     protected computeConfigurationId(
         configuration: FlagsConfiguration

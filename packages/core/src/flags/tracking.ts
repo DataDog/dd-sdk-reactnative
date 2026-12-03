@@ -15,7 +15,7 @@ import type { EvaluationContext } from './types';
 
 type FlagTrackingAssignment = Pick<
     FlagCacheEntry,
-    'allocationKey' | 'variationKey' | 'doLog' | 'serialId'
+    'allocationKey' | 'variationKey' | 'doLog' | 'serialId' | 'features'
 >;
 type TrackingMethod =
     | 'trackExposure'

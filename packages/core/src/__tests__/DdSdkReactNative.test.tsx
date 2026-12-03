@@ -27,6 +27,7 @@ import { AttributesSingleton } from '../sdk/AttributesSingleton/AttributesSingle
 import { DdSdkWrapper } from '../sdk/DdSdkInternal';
 import { GlobalState } from '../sdk/GlobalState/GlobalState';
 import { UserInfoSingleton } from '../sdk/UserInfoSingleton/UserInfoSingleton';
+import { hasGrantedTrackingConsent } from '../sdk/trackingConsent';
 import { getNativeDdSdk } from '../specs/NativeDdSdk';
 import type { LogEvent } from '../types';
 import { ErrorSource } from '../types';
@@ -1607,6 +1608,20 @@ describe('DdSdkReactNative', () => {
     });
 
     describe('setTrackingConsent', () => {
+        it('mirrors initialization and consent changes for JS exposure hooks', async () => {
+            NativeModules.DdSdk.initialize.mockResolvedValue(null);
+            await DdSdkReactNative.initialize(
+                new CoreConfiguration('token', 'env', TrackingConsent.GRANTED)
+            );
+            expect(hasGrantedTrackingConsent()).toBe(true);
+            await DdSdkReactNative.setTrackingConsent(
+                TrackingConsent.NOT_GRANTED
+            );
+            expect(hasGrantedTrackingConsent()).toBe(false);
+            await DdSdkReactNative.setTrackingConsent(TrackingConsent.GRANTED);
+            expect(hasGrantedTrackingConsent()).toBe(true);
+        });
+
         it('calls SDK method when setTrackingConsent', async () => {
             // GIVEN
             const consent = TrackingConsent.PENDING;
