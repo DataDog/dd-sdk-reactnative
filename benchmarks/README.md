@@ -8,20 +8,6 @@
 
 > **Note:** the benchmarks app is internal tooling. From dd-sdk-android 3.17.0, `dd-sdk-android-benchmark-internal` is no longer on Maven Central, so building the Android app requires access to Datadog's internal network. The iOS build, the SDK packages and the example apps are not affected.
 
-## Enable old architecture
-
-The Benchmark app uses React Native's New Architecture by default. However, you may need to switch to the Old Architecture to compare performance between the two systems or reproduce bugs that are specific to legacy environments.
-
-### iOS
-
-```
-RCT_NEW_ARCH_ENABLED=0 pod install
-```
-
-### Android
-
-Set `newArchEnabled=false` in `benchmarks/android/gradle.properties`.
-
 ## ENV config
 
 The `.env` config file contains a configuration for the Datadog API, as well as a test scenario that you can launch when the app boots up. If it doesn't contain a test scenario, the app waits for a deep link to trigger a test scenario instead.
