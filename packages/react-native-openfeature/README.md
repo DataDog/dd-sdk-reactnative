@@ -461,6 +461,11 @@ context, is sent only as the `DD-Assignment-Token` header and is excluded from t
 targeting attributes and saved configuration. Failures from requests with an assignment token
 use sanitized errors.
 
+HTTP and assignment-authorization failures use OpenFeature `GeneralError`. Authorization failures
+have the readable message `Assignment authorization failed` and the machine-readable `reason`
+`ASSIGNMENT_AUTHORIZATION_FAILED`; their OpenFeature `code` remains `GENERAL`. Transport and
+cancellation errors from a custom fetch are preserved unless an assignment token requires redaction.
+
 HTTP, network, cancellation, and JSON-read failures reject. Schema-invalid responses return
 `precomputedError`; malformed individual flags are isolated in `precomputed.flagErrors`.
 Check `configuration.precomputed` before replacing an active configuration. This helper uses

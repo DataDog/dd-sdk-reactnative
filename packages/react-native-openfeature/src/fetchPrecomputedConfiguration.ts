@@ -110,17 +110,26 @@ export async function fetchPrecomputedConfiguration(
         }
         throw redactCredentialError(
             error,
-            new Error('Failed to fetch flag configuration: transport error')
+            new GeneralError(
+                'Failed to fetch flag configuration: transport error'
+            )
         );
     }
     if (authorizationRejected) {
-        throw new GeneralError(assignmentAuthorizationFailed);
+        throw Object.assign(
+            new GeneralError('Assignment authorization failed'),
+            {
+                reason: assignmentAuthorizationFailed
+            }
+        );
     }
     if (!response.ok) {
         const message = assignmentToken
             ? `HTTP ${response.status}`
             : await getErrorMessage(response);
-        throw new Error(`Failed to fetch flag configuration: ${message}`);
+        throw new GeneralError(
+            `Failed to fetch flag configuration: ${message}`
+        );
     }
     let parsed: ReturnType<typeof parsePrecomputedConfigurationResponse>;
     try {

@@ -704,7 +704,8 @@ describe('fetchPrecomputedConfiguration', () => {
                     })
                 ).rejects.toMatchObject({
                     code: ErrorCode.GENERAL,
-                    message: 'ASSIGNMENT_AUTHORIZATION_FAILED'
+                    reason: 'ASSIGNMENT_AUTHORIZATION_FAILED',
+                    message: 'Assignment authorization failed'
                 });
             }
         );
@@ -849,7 +850,8 @@ describe('fetchPrecomputedConfiguration', () => {
                 context: { ...options.context, dd_assignment_token: token }
             }).catch(caught => caught);
             expect(failure).toMatchObject({
-                name: 'Error',
+                name: 'GeneralError',
+                code: ErrorCode.GENERAL,
                 message: 'Failed to fetch flag configuration: HTTP 401'
             });
             expect(failure.stack).not.toContain(token);
@@ -1010,9 +1012,10 @@ describe('fetchPrecomputedConfiguration', () => {
                 );
             await expect(
                 fetchPrecomputedConfiguration({ ...options, fetch })
-            ).rejects.toThrow(
-                'Failed to fetch flag configuration: Request failed'
-            );
+            ).rejects.toMatchObject({
+                code: ErrorCode.GENERAL,
+                message: 'Failed to fetch flag configuration: Request failed'
+            });
             expect(fetch).toHaveBeenCalledTimes(1);
             expect(jest.getTimerCount()).toBe(0);
         }
