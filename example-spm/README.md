@@ -3,8 +3,8 @@
 This app checks that the SDK works in an app that uses React Native's Swift Package Manager
 integration (`npx react-native spm`) instead of CocoaPods. It is iOS only.
 
-The SDK supports this integration on React Native 0.88 and later. React Native 0.87 has a preview
-of it, which names packages differently, and the SDK does not support it.
+The SDK supports this integration on React Native 0.88 and later. The SDK does not support the
+React Native 0.87 preview of this integration, which names packages differently.
 
 It links three packages from this repository:
 
@@ -12,13 +12,13 @@ It links three packages from this repository:
 - `@datadog/mobile-react-native-session-replay`
 - `@datadog/react-native-internal-testing-tools`
 
-It does not use `@datadog/mobile-react-native-webview`: see
-[WebView tracking](#webview-tracking).
+The app does not use `@datadog/mobile-react-native-webview`. For details, see the
+[WebView tracking](#webview-tracking) section.
 
 At launch, the app does these steps:
 
 1. It initializes the SDK and Session Replay.
-2. It sends a RUM view, an action, a log and a span.
+2. It sends a RUM view, an action, a log, and a span.
 3. It reads back the events that the native SDK recorded, through the internal testing tools.
 
 The results are shown on screen and logged with the `DD_SPM_TEST` prefix.
@@ -33,15 +33,16 @@ The results are shown on screen and logged with the `DD_SPM_TEST` prefix.
    ```
 
    The Session Replay package declares `assets/assets.json` and `assets/assets.bin` as Swift
-   package resources. They are not committed, and SwiftPM fails the build when a declared resource
-   is missing. `yarn prepare` also creates them. The published npm package contains them.
+   package resources. They are not committed, and Swift Package Manager fails the build when a
+   declared resource is missing. `yarn prepare` also creates them. The published npm package
+   contains them.
 
-2. Create `example-spm/ddCredentials.js`. This file is ignored by git.
+2. Create `example-spm/ddCredentials.js` with your credentials. Git ignores this file:
 
    ```js
-   export const CLIENT_TOKEN = '<client token>';
-   export const ENVIRONMENT = '<environment>';
-   export const APPLICATION_ID = '<RUM application ID>';
+   export const CLIENT_TOKEN = '<CLIENT_TOKEN>';
+   export const ENVIRONMENT = '<ENV_NAME>';
+   export const APPLICATION_ID = '<APPLICATION_ID>';
    ```
 
 3. Start Metro:
@@ -59,7 +60,8 @@ There is no `pod install` step. Xcode resolves the packages when it opens the pr
 
 ## How the app was set up
 
-This is what a customer does to move a React Native app from CocoaPods to Swift Package Manager:
+The app was set up with the same steps you use to move a React Native app from CocoaPods to Swift
+Package Manager:
 
 1. Create the app with the React Native 0.88 template.
 2. Convert the Xcode project:
@@ -73,8 +75,9 @@ This is what a customer does to move a React Native app from CocoaPods to Swift 
    are recorded in `ios/DdSdkReactNativeSpmExample.xcodeproj/.spm-injected.json`. To undo it, run
    `npx react-native spm deinit`.
 
-The Datadog packages need no scaffolding, because each one ships its own `Package.swift`. Apps
-with native dependencies that do not ship one generate it with `npx react-native spm scaffold`.
+The Datadog packages need no scaffolding because each one ships its own `Package.swift`. If your app
+has native dependencies that do not ship a `Package.swift`, generate one with
+`npx react-native spm scaffold`.
 
 ### Files to keep
 
@@ -96,14 +99,16 @@ import DatadogSDKReactNative
 DdSdkNativeInitialization().initializeFromNative()
 ```
 
-When the SDK is installed with CocoaPods, `DdSdkNativeInitialization` is in the same module.
-`DdSdk.initFromNative()`, which the Objective-C setup uses, is in the `DatadogSDKReactNativeBridge`
-module when the SDK is installed with Swift Package Manager.
+`DdSdkNativeInitialization` is in the `DatadogSDKReactNative` module with both CocoaPods and Swift
+Package Manager. You can also call `DdSdk.initFromNative()` from Swift, the call that the
+Objective-C setup uses. With Swift Package Manager, `DdSdk` is in the `DatadogSDKReactNativeBridge`
+module, so import that module to use it.
 
 ## WebView tracking
 
 `@datadog/mobile-react-native-webview` ships a `Package.swift`, but it depends on
-`react-native-webview`, which does not ship one yet. Apps have to generate and patch that manifest
-themselves (see the
-[package README](../packages/react-native-webview/README.md#swift-package-manager-ios)). This app
-leaves WebView out until `react-native-webview` supports Swift Package Manager.
+`react-native-webview`, which does not ship one. Apps must generate and patch that manifest. For
+instructions, see
+[React Native Swift Package Manager integration (iOS)](../packages/react-native-webview/README.md#react-native-swift-package-manager-integration-ios)
+in the WebView package README. This app leaves WebView out until `react-native-webview` supports
+Swift Package Manager.

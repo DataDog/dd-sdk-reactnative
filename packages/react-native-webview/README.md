@@ -22,11 +22,13 @@ Add `react-native-webview` to your application following the [official installat
 
 **Minimum React Native version**: React Native 0.75 or higher. The native iOS SDK is resolved through Swift Package Manager, which needs React Native 0.75 or higher.
 
-**`react-native-webview` version on iOS**: 15.x or lower. `react-native-webview` 16 removed the iOS `RNCWebViewManager` class, which this package extends, so the iOS build fails with version 16 or higher.
+**Maximum `react-native-webview` version on iOS**: 15.x. The iOS build fails with `react-native-webview` 16 or higher, because version 16 removed the iOS `RNCWebViewManager` class that this package extends.
 
-### Swift Package Manager (iOS)
+### React Native Swift Package Manager integration (iOS)
 
-If your app uses React Native's Swift Package Manager integration (`npx react-native spm`, React Native 0.88 or higher) instead of CocoaPods, `react-native-webview` needs extra setup, because it does not ship a `Package.swift` yet:
+Follow these steps if your app uses React Native's Swift Package Manager integration (`npx react-native spm`) instead of CocoaPods. This integration requires React Native 0.88 or higher. The React Native 0.87 preview is not supported.
+
+`react-native-webview` does not ship a `Package.swift`, so you must generate and edit one:
 
 1. Generate a `Package.swift` for `react-native-webview`:
 
@@ -45,9 +47,9 @@ If your app uses React Native's Swift Package Manager integration (`npx react-na
      .define("FOLLY_CFG_NO_COROUTINES", to: "1"),
      ```
 
-   - Set `platforms` to `[.iOS("15.1")]`. The scaffolder uses your app's deployment target, and if it is higher than 15.1, `@datadog/mobile-react-native-webview` fails to resolve.
+   - Set `platforms` to `[.iOS("15.1")]`. The scaffolder sets `platforms` to your app's deployment target. If that target is higher than iOS 15.1, `@datadog/mobile-react-native-webview` fails to resolve.
 
-3. The generated file is in `node_modules`, so the next install deletes it. Keep your changes with a patch, for example with `npx patch-package react-native-webview`.
+3. Save your changes as a patch, for example with `npx patch-package react-native-webview`. The generated file is in `node_modules`, so the next package install deletes it. `patch-package` only reapplies patches if your app runs it in a `postinstall` script: see the [patch-package setup instructions](https://github.com/ds300/patch-package#set-up).
 
 This setup was tested with `react-native-webview` 14.0.1.
 
