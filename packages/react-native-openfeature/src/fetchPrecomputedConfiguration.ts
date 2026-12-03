@@ -124,9 +124,12 @@ export async function fetchPrecomputedConfiguration(
         );
     }
     if (!response.ok) {
-        const message = assignmentToken
-            ? `HTTP ${response.status}`
-            : await getErrorMessage(response);
+        if (assignmentToken) {
+            throw new GeneralError(
+                `Failed to fetch flag configuration: HTTP ${response.status}`
+            );
+        }
+        const message = await getErrorMessage(response);
         throw new GeneralError(
             `Failed to fetch flag configuration: ${message}`
         );
