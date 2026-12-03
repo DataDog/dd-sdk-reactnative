@@ -127,11 +127,8 @@ function createHook(
     const activate = () => {
         active = typeof DatadogSdk[method] === 'function';
         if (!active && !compatibilityWarningLogged) {
-            compatibilityWarningLogged = true;
-            // Older core packages may not expose InternalLog either.
-            // eslint-disable-next-line no-console
-            console.warn(
-                `DATADOG: Tracking hook disabled because the core SDK does not provide ${method}. Install matching versions of @datadog/mobile-react-native and @datadog/mobile-react-native-openfeature that support tracking hooks, then rebuild the native app.`
+            compatibilityWarningLogged = logCompatibilityWarning(
+                `Tracking hook disabled because the core SDK does not provide ${method}. Install matching versions of @datadog/mobile-react-native and @datadog/mobile-react-native-openfeature that support tracking hooks, then rebuild the native app.`
             );
         }
     };
@@ -161,6 +158,31 @@ function createHook(
             active = false;
         }
     };
+}
+
+function logCompatibilityWarning(message: string): boolean {
+    try {
+        const logger = DatadogSdk.InternalLog;
+        if (typeof logger?.log === 'function') {
+            const levels = DatadogSdk.SdkVerbosity;
+            if (
+                !levels ||
+                logger.verbosity === undefined ||
+                logger.verbosity === levels.ERROR
+            ) {
+                return false;
+            }
+            logger.log(message, levels.WARN);
+        } else {
+            // Older core packages may not expose InternalLog.
+            // eslint-disable-next-line no-console
+            console.warn(`DATADOG: ${message}`);
+        }
+        return true;
+    } catch {
+        // Optional diagnostics must not interrupt hook creation or initialization.
+        return false;
+    }
 }
 
 function toAssignment(details: EvaluationDetails<FlagValue>) {

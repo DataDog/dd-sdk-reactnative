@@ -434,7 +434,8 @@ existing policy. Exposure logging is not suppressed by evaluation telemetry opt-
 Use matching core and OpenFeature package releases containing the tracking APIs. If the core
 package is missing a required tracking helper, the exposure hook warns once when initialized
 and the RUM hook warns once when created. The affected hook stays inactive; flag evaluation
-continues. Repeated evaluations do not repeat the warning.
+continues. Warnings respect SDK verbosity through `InternalLog`, with a prefixed console fallback
+only when the core logger is unavailable. Repeated evaluations do not repeat the warning.
 
 ### Offline initialization
 
