@@ -135,6 +135,26 @@ describe('fetchPrecomputedConfiguration', () => {
         expect(jest.getTimerCount()).toBe(0);
     });
 
+    it('captures fetchedAt before sending the request or reading its response', async () => {
+        jest.useFakeTimers().setSystemTime(1000);
+        const fetch = jest.fn(async () => {
+            jest.setSystemTime(2000);
+            return response(payload(), {
+                json: jest.fn(async () => {
+                    jest.setSystemTime(3000);
+                    return payload();
+                })
+            });
+        });
+        const configuration = await fetchPrecomputedConfiguration({
+            ...options,
+            fetch
+        });
+        expect(configuration.precomputed?.fetchedAt).toBe(1000);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(jest.getTimerCount()).toBe(0);
+    });
+
     it('omits the application ID header when no application ID is supplied', async () => {
         const fetch = jest.fn().mockResolvedValue(response());
         await fetchPrecomputedConfiguration({ ...options, fetch });

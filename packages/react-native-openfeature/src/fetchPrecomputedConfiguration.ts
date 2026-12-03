@@ -10,7 +10,11 @@ import {
     SUPPORTED_FLAGS_CAPABILITIES,
     timeStampNow
 } from '@datadog/flagging-core';
-import type { FlagSelection, FlagsConfiguration } from '@datadog/flagging-core';
+import type {
+    CanonicalFlagSelection,
+    FlagSelection,
+    FlagsConfiguration
+} from '@datadog/flagging-core';
 import {
     GeneralError,
     InvalidContextError,
@@ -54,30 +58,14 @@ export async function fetchPrecomputedConfiguration(
 ): Promise<FlagsConfiguration> {
     const url = buildConfigurationUrl(options.site, options.env, 'precomputed');
     const logger = options.logger ?? defaultLogger;
-    const { context, attributes, assignmentToken: rawToken } = captureContext(
-        options.context
+    const captured = captureContext(options.context);
+    const assignmentToken = normalizeAssignmentToken(
+        captured.assignmentToken,
+        logger
     );
-    const assignmentToken = normalizeAssignmentToken(rawToken, logger);
     const selection = readFlagSelection(options.flagSelection, logger);
-    const body = JSON.stringify({
-        data: {
-            type: 'precompute-assignments-request',
-            attributes: {
-                env: { dd_env: options.env },
-                source: { sdk_name: 'react-native', sdk_version: version },
-                subject: {
-                    targeting_key: context.targetingKey ?? '',
-                    targeting_attributes: attributes
-                },
-                ...(selection && {
-                    flag_selection: {
-                        tags: selection.tags,
-                        key_patterns: selection.keyPatterns
-                    }
-                })
-            }
-        }
-    });
+    const body = buildRequestBody(options.env, captured, selection);
+
     const fetchedAt = timeStampNow();
     const { response, authorizationRejected } = await sendRequest(
         url,
@@ -93,6 +81,48 @@ export async function fetchPrecomputedConfiguration(
             }
         );
     }
+
+    const configuration = await readResponse(response, assignmentToken);
+    if (configuration.precomputed) {
+        configuration.precomputed.context = captured.context;
+        configuration.precomputed.fetchedAt = fetchedAt;
+        if (selection) {
+            reportIgnoredSelection(response, logger);
+        }
+    }
+    return configuration;
+}
+
+function buildRequestBody(
+    env: string,
+    { context, attributes }: ReturnType<typeof captureContext>,
+    selection: CanonicalFlagSelection | undefined
+): string {
+    return JSON.stringify({
+        data: {
+            type: 'precompute-assignments-request',
+            attributes: {
+                env: { dd_env: env },
+                source: { sdk_name: 'react-native', sdk_version: version },
+                subject: {
+                    targeting_key: context.targetingKey ?? '',
+                    targeting_attributes: attributes
+                },
+                ...(selection && {
+                    flag_selection: {
+                        tags: selection.tags,
+                        key_patterns: selection.keyPatterns
+                    }
+                })
+            }
+        }
+    });
+}
+
+async function readResponse(
+    response: Response,
+    assignmentToken: string | undefined
+): Promise<FlagsConfiguration> {
     if (!response.ok) {
         if (assignmentToken) {
             throw new GeneralError(
@@ -104,6 +134,7 @@ export async function fetchPrecomputedConfiguration(
             `Failed to fetch flag configuration: ${message}`
         );
     }
+
     let parsed: ReturnType<typeof parsePrecomputedConfigurationResponse>;
     try {
         const responseBody = await response.json();
@@ -117,6 +148,7 @@ export async function fetchPrecomputedConfiguration(
             new ParseError('Assignment response is not valid JSON')
         );
     }
+
     if ('error' in parsed) {
         return { precomputedError: parsed.error };
     }
@@ -127,13 +159,7 @@ export async function fetchPrecomputedConfiguration(
                 'The assignment response used a different experimentation opt-out policy'
         };
     }
-    const configuration: FlagsConfiguration = {
-        precomputed: { ...parsed, context, fetchedAt }
-    };
-    if (selection) {
-        reportIgnoredSelection(response, logger);
-    }
-    return configuration;
+    return { precomputed: parsed };
 }
 
 async function sendRequest(
