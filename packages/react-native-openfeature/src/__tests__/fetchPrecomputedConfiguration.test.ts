@@ -99,6 +99,8 @@ describe('fetchPrecomputedConfiguration', () => {
             headers: {
                 'Content-Type': 'application/vnd.api+json',
                 'dd-client-token': options.clientToken,
+                'DD-Client-Library-Language': 'react-native',
+                'DD-Client-Library-Version': version,
                 'dd-application-id': 'test-application',
                 'X-DD-FEATURE-FLAGS-CAPABILITIES':
                     'assignment-encoding-flag-key-256-v1'

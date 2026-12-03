@@ -86,6 +86,8 @@ export async function fetchPrecomputedConfiguration(
             headers: {
                 'Content-Type': 'application/vnd.api+json',
                 'dd-client-token': options.clientToken,
+                'DD-Client-Library-Language': 'react-native',
+                'DD-Client-Library-Version': version,
                 'X-DD-FEATURE-FLAGS-CAPABILITIES': capabilities,
                 ...(options.applicationId && {
                     'dd-application-id': options.applicationId
