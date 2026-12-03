@@ -133,7 +133,8 @@ export async function fetchPrecomputedConfiguration(
     }
     let parsed: ReturnType<typeof parsePrecomputedConfigurationResponse>;
     try {
-        parsed = parsePrecomputedConfigurationResponse(await response.json());
+        const responseBody = await response.json();
+        parsed = parsePrecomputedConfigurationResponse(responseBody);
     } catch (error) {
         if (!assignmentToken) {
             throw error;
