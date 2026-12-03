@@ -430,6 +430,32 @@ internal class DdFlagsImplementationTest {
         }
     }
 
+    @Test
+    fun `M preserve typed destinations and serial W replaying a snapshot`() {
+        val features = listOf(
+            mapOf(
+                "key" to "group",
+                "value" to "2026",
+                "destinations" to listOf("HOOK", "EXPOSURE")
+            ),
+            mapOf("key" to "included", "value" to false, "destinations" to listOf("EVALUATION")),
+            mapOf("key" to "bucket", "value" to 1.0, "destinations" to listOf("HOOK", "EVALUATION"))
+        )
+        for (serial in listOf("0", "9007199254740993")) {
+            val input = mapOf(
+                "variationType" to "boolean",
+                "variationValue" to "true",
+                "serialId" to serial,
+                "features" to listOf(
+                    mapOf("key" to "group", "value" to "invalid", "destinations" to listOf(""))
+                ) + features
+            )
+            val exported = convertUnparsedFlagToMap("flag", convertMapToUnparsedFlag(input))
+            assertThat(exported["features"]).isEqualTo(features)
+            assertThat(exported["serialId"]).isEqualTo(serial)
+        }
+    }
+
     private fun rawFlag() = mapOf(
         "allocationKey" to "allocation",
         "variationKey" to "on",

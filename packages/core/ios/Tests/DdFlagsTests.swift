@@ -635,6 +635,26 @@ class DdFlagsTests: XCTestCase {
         }
     }
 
+    func testSplitFeaturesSurviveFullAndTrackingReplay() throws {
+        let expected = [
+            FlagSnapshotFeature(key: "group", value: .string("2026"), destinations: ["HOOK", "EXPOSURE"]),
+            FlagSnapshotFeature(key: "included", value: .bool(false), destinations: ["EVALUATION"]),
+            FlagSnapshotFeature(key: "bucket", value: .number(1), destinations: ["HOOK", "EVALUATION"])
+        ]
+        for serial in [0, 9_007_199_254_740_993] {
+            let assignment = FlagAssignment(
+                allocationKey: "alloc", variationKey: "variant", variation: .boolean(true),
+                reason: "STATIC", doLog: true, serialID: serial, observeFullEvaluationData: false, snapshotFeatures: expected
+            )
+            let bridge = assignment.asDictionary(flagKey: "flag") as NSDictionary
+            XCTAssertEqual(bridge["serialId"] as? String, String(serial))
+            XCTAssertEqual(try XCTUnwrap(bridge.asFlagAssignment()).snapshotFeatures, expected)
+            let tracking = try XCTUnwrap(bridge.asTrackingAssignment())
+            XCTAssertEqual(tracking.snapshotFeatures, expected)
+            XCTAssertEqual(tracking.serialID, serial)
+        }
+    }
+
     func testFlagAssignmentSerialIDSurvivesARoundTrip() {
         let assignment = FlagAssignment(
             allocationKey: "alloc",

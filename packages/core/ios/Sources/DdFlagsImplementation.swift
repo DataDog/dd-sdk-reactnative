@@ -88,6 +88,12 @@ public class DdFlagsImplementation: NSObject {
                 case .invalidConfiguration:
                     errorCode = "INVALID_CONFIGURATION"
                     errorMessage = "The flags configuration for client '\(clientName)' is invalid. Check that all required parameters are provided."
+                case .invalidContext:
+                    errorCode = "INVALID_CONTEXT"
+                    errorMessage = "The evaluation context is invalid."
+                case .assignmentAuthorizationFailed:
+                    errorCode = "ASSIGNMENT_AUTHORIZATION_FAILED"
+                    errorMessage = "Flag assignment authorization failed."
                 case .invalidResponse:
                     errorCode = "INVALID_RESPONSE"
                     errorMessage = "The flags service returned an invalid response for client '\(clientName)'."
@@ -239,6 +245,10 @@ extension FlagAssignment {
             "extraLogging": [:],
         ]
 
+        let features = snapshotFeatures
+        if !features.isEmpty {
+            dictionary["features"] = features.map { $0.bridgeDictionary }
+        }
         if let serialID {
             // A decimal string preserves integer precision across the React Native bridge.
             dictionary[serialIDKey] = String(serialID)
@@ -248,9 +258,40 @@ extension FlagAssignment {
     }
 }
 
+private extension FlagSnapshotFeature {
+    var bridgeDictionary: [String: Any] {
+        let scalar: Any = switch value {
+        case .string(let text): text
+        case .number(let number): number
+        case .bool(let bool): bool
+        }
+        return ["key": key, "value": scalar, "destinations": destinations]
+    }
+
+    init?(bridgeEntry: Any) {
+        guard let entry = bridgeEntry as? [String: Any],
+              let key = entry["key"] as? String,
+              let routes = entry["destinations"] as? [Any] else { return nil }
+        let value: FlagSnapshotFeatureValue
+        if let text = entry["value"] as? String {
+            value = .string(text)
+        } else if let number = entry["value"] as? NSNumber {
+            // NSNumber bridges 0 and 1 to Bool too; only CFBoolean represents a JS boolean.
+            value = CFGetTypeID(number) == CFBooleanGetTypeID() ? .bool(number.boolValue) : .number(number.doubleValue)
+        } else {
+            return nil
+        }
+        self.init(key: key, value: value, destinations: routes.compactMap { $0 as? String })
+    }
+}
+
 private let serialIDKey = "serialId"
 
 extension NSDictionary {
+    private var snapshotFeatures: [FlagSnapshotFeature] {
+        (object(forKey: "features") as? [Any])?.compactMap(FlagSnapshotFeature.init(bridgeEntry:)) ?? []
+    }
+
     func asTrackingAssignment() -> FlagAssignment? {
         guard
             let allocationKey = object(forKey: "allocationKey") as? String,
@@ -267,7 +308,9 @@ extension NSDictionary {
             variation: .unknown(""),
             reason: "",
             doLog: doLog,
-            serialID: (object(forKey: "serialId") as? String).flatMap(Int.init)
+            serialID: (object(forKey: serialIDKey) as? String).flatMap(Int.init),
+            observeFullEvaluationData: false,
+            snapshotFeatures: snapshotFeatures
         )
     }
 
@@ -297,7 +340,9 @@ extension NSDictionary {
             variation: variation,
             reason: reason,
             doLog: doLog,
-            serialID: (object(forKey: serialIDKey) as? String).flatMap(Int.init)
+            serialID: (object(forKey: serialIDKey) as? String).flatMap(Int.init),
+            observeFullEvaluationData: false,
+            snapshotFeatures: snapshotFeatures
         )
     }
 }

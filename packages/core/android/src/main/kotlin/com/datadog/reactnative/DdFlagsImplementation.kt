@@ -15,8 +15,10 @@ import com.datadog.android.flags.FlagsClient
 import com.datadog.android.flags.FlagsConfiguration
 import com.datadog.android.flags._FlagsInternalProxy
 import com.datadog.android.flags.model.EvaluationContext
+import com.datadog.android.flags.model.FlagSnapshotFeature
 import com.datadog.android.flags.model.FlagsClientState
 import com.datadog.android.flags.model.UnparsedFlag
+import com.datadog.android.flags.model.UnparsedFlagWithFeatures
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReadableMap
 import org.json.JSONObject
@@ -278,8 +280,9 @@ internal fun buildEvaluationContext(
 }
 
 private const val SERIAL_ID_KEY = "serialId"
+private const val VALUE_KEY = "value"
 
-private fun convertUnparsedFlagToMap(
+internal fun convertUnparsedFlagToMap(
     flagKey: String,
     flag: UnparsedFlag,
 ): Map<String, Any?> {
@@ -309,9 +312,9 @@ private fun convertUnparsedFlagToMap(
     }
 
     // Return a [Map] as an intermediate because it is easier to use; we can convert it to WritableMap right before sending to React Native.
-    return mapOf(
+    return mutableMapOf<String, Any?>(
         "key" to flagKey,
-        "value" to (parsedValue ?: flag.variationValue),
+        VALUE_KEY to (parsedValue ?: flag.variationValue),
         "allocationKey" to flag.allocationKey,
         "variationKey" to flag.variationKey,
         "variationType" to flag.variationType,
@@ -321,12 +324,40 @@ private fun convertUnparsedFlagToMap(
         "extraLogging" to flag.extraLogging.toMap(),
         // Serialized as a String because the React Native bridge converts Long values to Double
         SERIAL_ID_KEY to flag.serialId?.toString()
-    )
+    ).apply {
+        if (flag is UnparsedFlagWithFeatures && flag.features.isNotEmpty()) {
+            put("features", flag.features.map { it.toBridgeMap() })
+        }
+    }
+}
+
+private fun FlagSnapshotFeature.toBridgeMap(): Map<String, Any> = mapOf(
+    "key" to key,
+    "destinations" to destinations,
+    VALUE_KEY to when (val scalar = value) {
+        is FlagSnapshotFeature.Value.Text -> scalar.text
+        is FlagSnapshotFeature.Value.Bool -> scalar.boolean
+        is FlagSnapshotFeature.Value.Numeric -> scalar.number
+    }
+)
+
+private fun snapshotFeature(entry: Any?): FlagSnapshotFeature? {
+    val feature = entry as? Map<*, *> ?: return null
+    val key = (feature["key"] as? String)?.takeIf { it.isNotEmpty() } ?: return null
+    val routes = (feature["destinations"] as? List<*>).orEmpty().filterIsInstance<String>().filter { it.isNotEmpty() }
+    if (routes.isEmpty()) return null
+    return when (val value = feature[VALUE_KEY]) {
+        is String -> FlagSnapshotFeature(key, value, routes)
+        is Boolean -> FlagSnapshotFeature(key, value, routes)
+        is Number -> value.toDouble().takeIf { it.isFinite() }?.let { FlagSnapshotFeature(key, it, routes) }
+        else -> null
+    }
 }
 
 @Suppress("UNCHECKED_CAST")
-private fun convertMapToUnparsedFlag(map: Map<String, Any>): UnparsedFlag =
-    object : UnparsedFlag {
+internal fun convertMapToUnparsedFlag(map: Map<String, Any>): UnparsedFlag =
+    object : UnparsedFlagWithFeatures {
+        override val features = (map["features"] as? List<*>).orEmpty().mapNotNull(::snapshotFeature).distinctBy { it.key }
         override val variationType: String = map["variationType"] as? String ?: ""
         override val variationValue: String = map["variationValue"] as? String ?: ""
         override val doLog: Boolean = map["doLog"] as? Boolean ?: false
