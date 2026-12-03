@@ -142,7 +142,7 @@ export class OfflineEvaluation implements OfflineEvaluator {
         // An omitted override adopts the normalized embedded context. Rules-only configurations
         // must not invent an anonymous subject: missing and explicitly empty keys differ.
         const embedded = this.configuration.precomputed?.context;
-        this.context =
+        const resolvedContext =
             context ??
             (embedded
                 ? {
@@ -150,11 +150,11 @@ export class OfflineEvaluation implements OfflineEvaluator {
                       attributes: withoutTargetingKey(embedded)
                   }
                 : { targetingKey: '', attributes: {} });
+        const normalizedContext = toOpenFeatureContext(resolvedContext);
         this.context = {
-            targetingKey: this.context.targetingKey,
-            attributes: withoutTargetingKey(toOpenFeatureContext(this.context))
+            targetingKey: resolvedContext.targetingKey,
+            attributes: withoutTargetingKey(normalizedContext)
         };
-        const normalizedContext = toOpenFeatureContext(this.context);
         // Snapshot matching retains released normalization/adoption. Only rules fallback uses the
         // original subject presence; native tracking still receives the normalized context.
         this.coreContext =
