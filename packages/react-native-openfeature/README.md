@@ -466,11 +466,12 @@ have the readable message `Assignment authorization failed` and the machine-read
 `ASSIGNMENT_AUTHORIZATION_FAILED`; their OpenFeature `code` remains `GENERAL`. Transport and
 cancellation errors from a custom fetch are preserved unless an assignment token requires redaction.
 
-HTTP, network, cancellation, and JSON-read failures reject. Schema-invalid responses return
-`precomputedError`; malformed individual flags are isolated in `precomputed.flagErrors`.
+HTTP, network, cancellation, and JSON-read failures reject. Schema-invalid responses and
+experimentation-policy mismatches return `precomputedError`; malformed individual flags are
+isolated in `precomputed.flagErrors`.
 Check `configuration.precomputed` before replacing an active configuration. This helper uses
 the current RN evaluator's default disabled experimentation opt-out mode; a response computed
-under a different policy is rejected.
+under a different policy is returned without a usable `precomputed` configuration.
 
 ### Fetching rules configuration
 

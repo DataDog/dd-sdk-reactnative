@@ -148,9 +148,10 @@ export async function fetchPrecomputedConfiguration(
     }
     // Like the current RN evaluator, this helper uses the default disabled experimentation policy.
     if (!acknowledgesExperimentationOptOut({ precomputed: parsed }, false)) {
-        throw new ParseError(
-            'The assignment response used a different experimentation opt-out policy'
-        );
+        return {
+            precomputedError:
+                'The assignment response used a different experimentation opt-out policy'
+        };
     }
     const configuration: FlagsConfiguration = {
         precomputed: { ...parsed, context, fetchedAt }

@@ -447,7 +447,7 @@ describe('fetchPrecomputedConfiguration', () => {
         ).toBe(42);
     });
 
-    it('rejects a response that applied a different experimentation policy', async () => {
+    it('returns a parser error when a response applied a different experimentation policy', async () => {
         const body = payload();
         Object.assign(body.data.attributes, {
             evaluation_options: {
@@ -458,7 +458,10 @@ describe('fetchPrecomputedConfiguration', () => {
         const fetch = jest.fn().mockResolvedValue(response(body));
         await expect(
             fetchPrecomputedConfiguration({ ...options, fetch })
-        ).rejects.toMatchObject({ code: ErrorCode.PARSE_ERROR });
+        ).resolves.toEqual({
+            precomputedError:
+                'The assignment response used a different experimentation opt-out policy'
+        });
     });
 
     describe('flag selection', () => {
