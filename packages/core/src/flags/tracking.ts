@@ -119,10 +119,13 @@ function logTrackingFailure(
     error?: unknown
 ): void {
     const failure = `${method}: ${reason}`;
-    if (InternalLog.verbosity === undefined || reportedFailures.has(failure)) {
+    if (
+        InternalLog.verbosity === undefined ||
+        InternalLog.verbosity === SdkVerbosity.ERROR ||
+        reportedFailures.has(failure)
+    ) {
         return;
     }
-    reportedFailures.add(failure);
     try {
         const detail =
             method !== 'trackProtectedEvaluation' && error instanceof Error
@@ -132,6 +135,7 @@ function logTrackingFailure(
             `Unable to submit flag tracking (${failure})${detail}. Ensure the native SDK supports the tracking hooks and Flags is enabled.`,
             SdkVerbosity.WARN
         );
+        reportedFailures.add(failure);
     } catch {
         // Diagnostics must not interrupt evaluation or reject native delivery promises.
     }

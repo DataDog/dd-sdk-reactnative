@@ -905,20 +905,58 @@ describe.each(['android', 'ios'] as const)(
             expect(native.setEvaluationContext).not.toHaveBeenCalled();
         });
 
-        it('preserves split serial IDs for native exposure deduplication', async () => {
-            const { client, provider } = await configuredClient(
-                createDatadogExposureLoggingHook()
-            );
-            const configuration = precomputedConfiguration();
-            configuration.precomputed.response.data.attributes.flags[
-                'boolean-flag'
-            ].serialId = 123;
-            provider.setConfiguration(configuration);
-            client.getBooleanValue('boolean-flag', false);
-            expect(native.trackExposure.mock.calls[0][2]).toMatchObject({
-                serialId: '123'
-            });
-        });
+        describe.each([false, true])(
+            'split serial IDs with rules configuration: %s',
+            rules => {
+                it.each([
+                    [0, '0'],
+                    [123, '123'],
+                    [Number.MAX_SAFE_INTEGER, String(Number.MAX_SAFE_INTEGER)],
+                    [-1, undefined],
+                    [1.5, undefined],
+                    [Number.MAX_SAFE_INTEGER + 1, undefined],
+                    [NaN, undefined],
+                    [Infinity, undefined]
+                ] as const)(
+                    'forwards serial ID %s only when it is a non-negative safe integer',
+                    async (serialId, expected) => {
+                        const { client, provider } = await configuredClient(
+                            createDatadogExposureLoggingHook(),
+                            rules
+                        );
+                        const configuration = rules
+                            ? rulesConfiguration()
+                            : precomputedConfiguration();
+                        if ('rules' in configuration) {
+                            configuration.rules.response.flags[
+                                'test-flag'
+                            ].allocations[0].splits[0].serialId = serialId;
+                        } else {
+                            configuration.precomputed.response.data.attributes.flags[
+                                'boolean-flag'
+                            ].serialId = serialId;
+                        }
+                        provider.setConfiguration(configuration);
+                        expect(
+                            client.getBooleanValue(
+                                rules ? 'test-flag' : 'boolean-flag',
+                                false
+                            )
+                        ).toBe(true);
+                        expect(native.trackExposure).toHaveBeenCalledTimes(1);
+                        const assignment =
+                            native.trackExposure.mock.calls[0][2];
+                        if (expected === undefined) {
+                            expect(assignment).not.toHaveProperty('serialId');
+                        } else {
+                            expect(assignment).toMatchObject({
+                                serialId: expected
+                            });
+                        }
+                    }
+                );
+            }
+        );
 
         it('activates and stops only its own hooks, without managing the shared native SDK', async () => {
             const exposure = createDatadogExposureLoggingHook();

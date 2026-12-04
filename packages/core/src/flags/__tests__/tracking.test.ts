@@ -71,14 +71,18 @@ describe.each([
             };
         });
 
-        it.each([
-            'missing native module',
-            'unsupported native method',
-            'native call failed'
-        ])(
-            'preserves the warning for %s until verbosity is configured',
-            async reason => {
-                internalLog.verbosity = undefined;
+        it.each(
+            [undefined, SdkVerbosity.ERROR].flatMap(verbosity =>
+                [
+                    'missing native module',
+                    'unsupported native method',
+                    'native call failed'
+                ].map(reason => [verbosity, reason] as const)
+            )
+        )(
+            'preserves a suppressed warning at verbosity %s for %s',
+            async (verbosity, reason) => {
+                internalLog.verbosity = verbosity;
                 if (reason === 'missing native module') {
                     getNative.mockReturnValue(null);
                 } else if (reason === 'unsupported native method') {
@@ -165,14 +169,34 @@ describe.each([
             }
         });
 
-        it('contains a diagnostic failure after a rejected native call', async () => {
-            native[method].mockRejectedValue(new Error('native rejected'));
-            log.mockImplementation(() => {
+        it.each([
+            'missing native module',
+            'unsupported native method',
+            'native call failed'
+        ])('retries a failed diagnostic for %s', async reason => {
+            if (reason === 'missing native module') {
+                getNative.mockReturnValue(null);
+            } else if (reason === 'unsupported native method') {
+                getNative.mockReturnValue({});
+            } else {
+                native[method].mockRejectedValue(new Error('native rejected'));
+            }
+            log.mockImplementationOnce(() => {
                 throw new Error('logger unavailable');
             });
-            submit();
+
+            expect(submit).not.toThrow();
             await Promise.resolve();
             expect(log).toHaveBeenCalledTimes(1);
+
+            submit();
+            submit();
+            await Promise.resolve();
+            expect(log).toHaveBeenCalledTimes(2);
+            expect(log).toHaveBeenLastCalledWith(
+                expect.stringContaining(`${method}: ${reason}`),
+                SdkVerbosity.WARN
+            );
         });
     }
 );
