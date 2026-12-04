@@ -6,10 +6,10 @@ Paths without a directory are in `packages/core/src/config/`. Paths that start w
 
 ## Two kinds of options
 
-- **JS-only**: read only by JavaScript instrumentation, for example `trackFetchResources`, `actionNameAttribute` or `headerCaptureRules`. Native code never sees them.
-- **Native-forwarded**: serialized across the bridge and applied by the native SDKs, for example `nativeViewTracking` (both platforms), `nativeIosResourceTracking` and `appHangThreshold` (iOS only) or `trackNonFatalAnrs` (Android only). Each option's JSDoc states which platforms it applies to.
+- **JS-only**: read only by JavaScript instrumentation, for example `trackFetchResources`, `actionNameAttribute`, or `headerCaptureRules`. Native code never sees them.
+- **Native-forwarded**: serialized across the bridge and applied by the native SDKs, for example `nativeViewTracking` (both platforms), `nativeIosResourceTracking` and `appHangThreshold` (iOS only), or `trackNonFatalAnrs` (Android only). Each option's JSDoc states which platforms it applies to.
 
-Decide which kind your option is first: a JS-only option touches about 10 files, a native-forwarded one 20 or more.
+First, decide which kind your option is: a JS-only option touches about 10 files, and a native-forwarded one touches 20 or more.
 
 ## Initialization paths
 
@@ -41,11 +41,11 @@ Native-first init runs before any JavaScript and can run without a React context
    - Android: `ReadableMap.asDdSdkConfiguration()` in `DdSdkConfigurationExt.kt` reads it into `DdSdkConfiguration` (`DdSdkConfiguration.kt`).
 4. `DdSdkNativeInitialization` (`DdSdkNativeInitialization.swift`, `DdSdkNativeInitialization.kt`) maps `DdSdkConfiguration` to the native SDK configuration in `buildRumConfiguration`.
 
-The key name and its nesting (top level or `rumConfiguration`) must be the same in the JS payload, in both bridge parsers and in both JSON file parsers.
+The key name and its nesting (top level or `rumConfiguration`) must be the same in the JS payload, in both bridge parsers, and in both JSON file parsers.
 
 ## Adding an option
 
-To confirm the list, grep for an existing option of the same kind, for example `nativeViewTracking` (native-forwarded) or `actionNameAttribute` (JS-only).
+The following checklists can fall out of date. To confirm them, grep for an existing option of the same kind, for example `nativeViewTracking` (native-forwarded) or `actionNameAttribute` (JS-only).
 
 ### JS-only
 
@@ -76,10 +76,10 @@ Everything in the JS-only list, plus:
 
 ## Rules
 
-- **Native parsers treat every key as optional.** Read with `getXOrNull` (Kotlin) or `as? T` (Swift). Not every path sends every key: older JS, the JSON file and the async path omit fields. Fall back to `DefaultConfiguration` for options with a default.
-- **`undefined` can be a meaningful value.** If unset must keep the native SDK's own behavior (for example `nativeIosResourceTracking`, `trackNonFatalAnrs`), add no default in JS or in `DefaultConfiguration`: pass `undefined` or `nil` through and call the native setter only when a value is present.
+- **Native parsers treat every key as optional.** Read with `getXOrNull` (Kotlin) or `as? T` (Swift). Not every path sends every key: older JS, the JSON file, and the async path omit fields. Fall back to `DefaultConfiguration` for options with a default.
+- **`undefined` can be a meaningful value.** Some options must keep the native SDK's own behavior when unset, for example `nativeIosResourceTracking` and `trackNonFatalAnrs`. Don't add a default for them in JS or in `DefaultConfiguration`. Pass `undefined` or `nil` through, and call the native setter only when a value is present.
 - **Boolean defaults use `??`.** `option || DEFAULT` turns an explicit `false` into `true` when the default is `true`.
 - **Defaults agree across layers.** `RUM_DEFAULTS`, the defaults in `buildPartialConfiguration`, and both `DefaultConfiguration` objects hold the same value.
-- **Moving or renaming a key is a breaking change** for the JSON file and native-first init. Update both bridge parsers, both JSON parsers and the repository's `MIGRATION.md`.
+- **Moving or renaming a key is a breaking change** for the JSON file and native-first init. Update both bridge parsers, both JSON parsers, and the repository's `MIGRATION.md`.
 - **Names follow the native SDKs.** Use the native option name and casing. Platform-specific options state "iOS only" or "Android only" in their JSDoc.
 - **One option, one shape.** An option has the same name and structure in JS and in `datadog-configuration.json`. A feature is enabled by the presence of its option, not by a separate flag.
