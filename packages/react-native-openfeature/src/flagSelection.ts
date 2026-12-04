@@ -16,6 +16,8 @@ import {
     MAX_FLAG_SELECTION_VALUES
 } from '@datadog/flagging-core';
 
+import type { ConfigurationFetchLogger } from './configurationFetchTypes';
+
 // Fastly answers URLs over 8 KB with 414 URI Too Long: https://docs.fastly.com/products/network-services-resource-limits
 // Keep encoding and this limit aligned with openfeature-js-client's transport/flagSelection.ts.
 const MAX_RULES_URL_BYTES = 8192;
@@ -28,10 +30,8 @@ const LIMIT_DESCRIPTIONS: Record<FlagSelectionError, string> = {
     invalid_tag: `each tag is at most ${MAX_FLAG_SELECTION_TAG_BYTES} UTF-8 bytes`
 };
 
-type SelectionLogger = { error(message: string): void };
-
 export function reportSelectionError(
-    logger: SelectionLogger,
+    logger: ConfigurationFetchLogger,
     message: string
 ): void {
     try {
@@ -44,7 +44,7 @@ export function reportSelectionError(
 export function applyFlagSelection(
     url: string,
     input: FlagSelection | undefined,
-    logger: SelectionLogger
+    logger: ConfigurationFetchLogger
 ): { url: string; selected: boolean } {
     const drop = (
         reason: FlagSelectionError,
@@ -87,7 +87,7 @@ export function applyFlagSelection(
 
 export function readFlagSelection(
     input: FlagSelection | undefined,
-    logger: SelectionLogger
+    logger: ConfigurationFetchLogger
 ): CanonicalFlagSelection | undefined {
     let selection: CanonicalFlagSelection | undefined;
     let error: FlagSelectionError | undefined;

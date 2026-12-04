@@ -448,12 +448,12 @@ and the shared decoder's capabilities. It does not poll, retry, persist, or regi
 Fetch again for a different context. Diagnostics default to `DATADOG:`-prefixed console warnings.
 
 JSON values are captured before fetching. Attributes whose JSON representation is undefined,
-including functions and symbols, are omitted; dates use their JSON representation. Contexts
-must be objects (not arrays), with a string `targetingKey` when defined. Invalid context shapes,
-cyclic values, and BigInt reject with `INVALID_CONTEXT`. The returned context is detached from
-the caller. Evaluate with `getPrecomputedContext(configuration)`. With `DatadogCoreProvider`,
-an original context containing omitted or converted values does not match the snapshot; flags
-then return their defaults with `INVALID_CONTEXT`.
+including functions and symbols, are omitted. Dates and string-valued `toJSON()` results are
+sent and saved as strings. Contexts must be objects (not arrays), with a string `targetingKey`
+when defined. Invalid context shapes, cyclic values, and BigInt reject with `INVALID_CONTEXT`.
+The returned context is detached from the caller. Evaluate with `getPrecomputedContext(configuration)`.
+With `DatadogCoreProvider`, an original context containing omitted or converted values does not
+match the snapshot; flags then return their defaults with `INVALID_CONTEXT`.
 
 Selection follows the rules below but is sent in the POST body, so the rules URL-size limit
 does not apply. Flags are not filtered locally. `dd_assignment_token`, when present in the
@@ -461,11 +461,17 @@ context, is sent only as the `DD-Assignment-Token` header and is excluded from t
 targeting attributes and saved configuration. Failures from requests with an assignment token
 use sanitized errors.
 
-HTTP, network, cancellation, and JSON-read failures reject. Schema-invalid responses return
-`precomputedError`; malformed individual flags are isolated in `precomputed.flagErrors`.
+HTTP and assignment-authorization failures use OpenFeature `GeneralError`. Authorization failures
+have the readable message `Assignment authorization failed` and the machine-readable `reason`
+`ASSIGNMENT_AUTHORIZATION_FAILED`; their OpenFeature `code` remains `GENERAL`. Transport and
+cancellation errors from a custom fetch are preserved unless an assignment token requires redaction.
+
+HTTP, network, cancellation, and JSON-read failures reject. Schema-invalid responses and
+experimentation-policy mismatches return `precomputedError`; malformed individual flags are
+isolated in `precomputed.flagErrors`.
 Check `configuration.precomputed` before replacing an active configuration. This helper uses
 the current RN evaluator's default disabled experimentation opt-out mode; a response computed
-under a different policy is rejected.
+under a different policy is returned without a usable `precomputed` configuration.
 
 ### Fetching rules configuration
 
@@ -617,8 +623,10 @@ unprotected tracking operation.
 
 Use matching core and OpenFeature package releases containing the tracking APIs. If the core
 package is missing a required tracking helper, exposure and evaluation hooks warn once when
-initialized and the RUM hook warns once when created. The affected hook stays inactive; flag evaluation
-continues. Repeated evaluations do not repeat the warning.
+initialized and the RUM hook warns once when created. The affected hook stays inactive; flag
+evaluation continues. Warnings respect SDK verbosity through `InternalLog`, with a prefixed
+console fallback only when the core logger is unavailable. Repeated evaluations do not repeat
+the warning.
 
 ### Offline initialization
 

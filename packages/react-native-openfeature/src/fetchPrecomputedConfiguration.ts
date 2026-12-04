@@ -10,7 +10,11 @@ import {
     SUPPORTED_FLAGS_CAPABILITIES,
     timeStampNow
 } from '@datadog/flagging-core';
-import type { FlagSelection, FlagsConfiguration } from '@datadog/flagging-core';
+import type {
+    CanonicalFlagSelection,
+    FlagSelection,
+    FlagsConfiguration
+} from '@datadog/flagging-core';
 import {
     GeneralError,
     InvalidContextError,
@@ -18,9 +22,11 @@ import {
 } from '@openfeature/web-sdk';
 import type { EvaluationContext } from '@openfeature/web-sdk';
 
+import type { ConfigurationFetchLogger } from './configurationFetchTypes';
 import {
     buildConfigurationUrl,
     defaultLogger,
+    getCancellationErrorName,
     getErrorMessage,
     reportIgnoredSelection
 } from './configurationFetchUtils';
@@ -41,7 +47,7 @@ export interface PrecomputedConfigurationFetchOptions {
     /** Request matching tags or key patterns. Invalid or over-limit selections are not sent. */
     flagSelection?: FlagSelection;
     /** Reports selection and assignment-token diagnostics. Defaults to a prefixed console warning. */
-    logger?: { error(message: string): void };
+    logger?: ConfigurationFetchLogger;
     fetch?: typeof globalThis.fetch;
     signal?: AbortSignal;
 }
@@ -52,16 +58,51 @@ export async function fetchPrecomputedConfiguration(
 ): Promise<FlagsConfiguration> {
     const url = buildConfigurationUrl(options.site, options.env, 'precomputed');
     const logger = options.logger ?? defaultLogger;
-    const { context, attributes, assignmentToken: rawToken } = captureContext(
-        options.context
+    const captured = captureContext(options.context);
+    const assignmentToken = normalizeAssignmentToken(
+        captured.assignmentToken,
+        logger
     );
-    const assignmentToken = normalizeAssignmentToken(rawToken, logger);
     const selection = readFlagSelection(options.flagSelection, logger);
-    const body = JSON.stringify({
+    const body = buildRequestBody(options.env, captured, selection);
+
+    const fetchedAt = timeStampNow();
+    const { response, authorizationRejected } = await sendRequest(
+        url,
+        body,
+        options,
+        assignmentToken
+    );
+    if (authorizationRejected) {
+        throw Object.assign(
+            new GeneralError('Assignment authorization failed'),
+            {
+                reason: assignmentAuthorizationFailed
+            }
+        );
+    }
+
+    const configuration = await readResponse(response, assignmentToken);
+    if (configuration.precomputed) {
+        configuration.precomputed.context = captured.context;
+        configuration.precomputed.fetchedAt = fetchedAt;
+        if (selection) {
+            reportIgnoredSelection(response, logger);
+        }
+    }
+    return configuration;
+}
+
+function buildRequestBody(
+    env: string,
+    { context, attributes }: ReturnType<typeof captureContext>,
+    selection: CanonicalFlagSelection | undefined
+): string {
+    return JSON.stringify({
         data: {
             type: 'precompute-assignments-request',
             attributes: {
-                env: { dd_env: options.env },
+                env: { dd_env: env },
                 source: { sdk_name: 'react-native', sdk_version: version },
                 subject: {
                     targeting_key: context.targetingKey ?? '',
@@ -76,16 +117,66 @@ export async function fetchPrecomputedConfiguration(
             }
         }
     });
-    const fetchedAt = timeStampNow();
-    const fetchImplementation = options.fetch ?? globalThis.fetch;
-    let response: Response;
-    let authorizationRejected: boolean;
+}
+
+async function readResponse(
+    response: Response,
+    assignmentToken: string | undefined
+): Promise<FlagsConfiguration> {
+    if (!response.ok) {
+        if (assignmentToken) {
+            throw new GeneralError(
+                `Failed to fetch flag configuration: HTTP ${response.status}`
+            );
+        }
+        const message = await getErrorMessage(response);
+        throw new GeneralError(
+            `Failed to fetch flag configuration: ${message}`
+        );
+    }
+
+    let parsed: ReturnType<typeof parsePrecomputedConfigurationResponse>;
     try {
-        response = await fetchImplementation(url, {
+        const responseBody = await response.json();
+        parsed = parsePrecomputedConfigurationResponse(responseBody);
+    } catch (error) {
+        if (!assignmentToken) {
+            throw error;
+        }
+        throw redactCredentialError(
+            error,
+            new ParseError('Assignment response is not valid JSON')
+        );
+    }
+
+    if ('error' in parsed) {
+        return { precomputedError: parsed.error };
+    }
+    // Like the current RN evaluator, this helper uses the default disabled experimentation policy.
+    if (!acknowledgesExperimentationOptOut({ precomputed: parsed }, false)) {
+        return {
+            precomputedError:
+                'The assignment response used a different experimentation opt-out policy'
+        };
+    }
+    return { precomputed: parsed };
+}
+
+async function sendRequest(
+    url: string,
+    body: string,
+    options: PrecomputedConfigurationFetchOptions,
+    assignmentToken: string | undefined
+): Promise<{ response: Response; authorizationRejected: boolean }> {
+    const fetchImplementation = options.fetch ?? globalThis.fetch;
+    try {
+        const response = await fetchImplementation(url, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/vnd.api+json',
                 'dd-client-token': options.clientToken,
+                'DD-Client-Library-Language': 'react-native',
+                'DD-Client-Library-Version': version,
                 'X-DD-FEATURE-FLAGS-CAPABILITIES': capabilities,
                 ...(options.applicationId && {
                     'dd-application-id': options.applicationId
@@ -97,61 +188,37 @@ export async function fetchPrecomputedConfiguration(
             body,
             signal: options.signal
         });
-        authorizationRejected = await isAssignmentAuthorizationRejection(
+        const authorizationRejected = await isAssignmentAuthorizationRejection(
             response
         );
+        return { response, authorizationRejected };
     } catch (error) {
         if (!assignmentToken) {
             throw error;
         }
         throw redactCredentialError(
             error,
-            new Error('Failed to fetch flag configuration: transport error')
+            new GeneralError(
+                'Failed to fetch flag configuration: transport error'
+            )
         );
     }
-    if (authorizationRejected) {
-        throw new GeneralError(assignmentAuthorizationFailed);
-    }
-    if (!response.ok) {
-        const message = assignmentToken
-            ? `HTTP ${response.status}`
-            : await getErrorMessage(response);
-        throw new Error(`Failed to fetch flag configuration: ${message}`);
-    }
-    let parsed: ReturnType<typeof parsePrecomputedConfigurationResponse>;
-    try {
-        parsed = parsePrecomputedConfigurationResponse(await response.json());
-    } catch (error) {
-        if (!assignmentToken) {
-            throw error;
-        }
-        throw redactCredentialError(
-            error,
-            new ParseError('Assignment response is not valid JSON')
-        );
-    }
-    if ('error' in parsed) {
-        return { precomputedError: parsed.error };
-    }
-    // Like the current RN evaluator, this helper uses the default disabled experimentation policy.
-    if (!acknowledgesExperimentationOptOut({ precomputed: parsed }, false)) {
-        throw new ParseError(
-            'The assignment response used a different experimentation opt-out policy'
-        );
-    }
-    const configuration: FlagsConfiguration = {
-        precomputed: { ...parsed, context, fetchedAt }
-    };
-    if (selection) {
-        reportIgnoredSelection(response, logger);
-    }
-    return configuration;
 }
 
 function captureContext(input: EvaluationContext) {
+    const captured = tryCaptureContext(input);
+    if (captured) {
+        return captured;
+    }
+    throw new InvalidContextError(
+        'Precomputed context must be a JSON-serializable object with an optional string targetingKey'
+    );
+}
+
+function tryCaptureContext(input: EvaluationContext) {
     try {
         if (!input || typeof input !== 'object' || Array.isArray(input)) {
-            throw new Error();
+            return undefined;
         }
         const assignmentToken = input.dd_assignment_token;
         const entries: Array<[string, unknown]> = [];
@@ -166,16 +233,18 @@ function captureContext(input: EvaluationContext) {
                 value !== undefined &&
                 typeof value !== 'string'
             ) {
-                throw new Error();
+                return undefined;
             }
             const serialized =
                 typeof value === 'string' ? value : JSON.stringify(value);
             if (serialized !== undefined) {
-                attributes.push([key, serialized]);
-                entries.push([
+                const normalized =
+                    typeof value === 'string' ? value : JSON.parse(serialized);
+                attributes.push([
                     key,
-                    typeof value === 'string' ? value : JSON.parse(serialized)
+                    typeof normalized === 'string' ? normalized : serialized
                 ]);
+                entries.push([key, normalized]);
             }
         }
         return {
@@ -184,15 +253,13 @@ function captureContext(input: EvaluationContext) {
             assignmentToken
         };
     } catch {
-        throw new InvalidContextError(
-            'Precomputed context must be a JSON-serializable object with an optional string targetingKey'
-        );
+        return undefined;
     }
 }
 
 function normalizeAssignmentToken(
     value: unknown,
-    logger: { error(message: string): void }
+    logger: ConfigurationFetchLogger
 ): string | undefined {
     if (value === undefined || value === null || value === '') {
         return undefined;
@@ -208,21 +275,17 @@ function normalizeAssignmentToken(
 }
 
 function redactCredentialError(error: unknown, fallback: Error): Error {
-    try {
-        const name = (error as Error)?.name;
-        if (name === 'AbortError' || name === 'TimeoutError') {
-            const sanitized = new Error(
-                name === 'AbortError'
-                    ? 'Assignment download aborted'
-                    : 'Assignment download timed out'
-            );
-            sanitized.name = name;
-            return sanitized;
-        }
-    } catch {
-        // Custom transports can expose credentials through error accessors too.
+    const name = getCancellationErrorName(error);
+    if (!name) {
+        return fallback;
     }
-    return fallback;
+    const sanitized = new Error(
+        name === 'AbortError'
+            ? 'Assignment download aborted'
+            : 'Assignment download timed out'
+    );
+    sanitized.name = name;
+    return sanitized;
 }
 
 async function isAssignmentAuthorizationRejection(
@@ -241,8 +304,7 @@ async function isAssignmentAuthorizationRejection(
             )
         );
     } catch (error) {
-        const name = (error as Error)?.name;
-        if (name === 'AbortError' || name === 'TimeoutError') {
+        if (getCancellationErrorName(error)) {
             throw error;
         }
         return false;

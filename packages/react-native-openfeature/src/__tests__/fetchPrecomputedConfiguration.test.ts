@@ -99,6 +99,8 @@ describe('fetchPrecomputedConfiguration', () => {
             headers: {
                 'Content-Type': 'application/vnd.api+json',
                 'dd-client-token': options.clientToken,
+                'DD-Client-Library-Language': 'react-native',
+                'DD-Client-Library-Version': version,
                 'dd-application-id': 'test-application',
                 'X-DD-FEATURE-FLAGS-CAPABILITIES':
                     'assignment-encoding-flag-key-256-v1'
@@ -130,6 +132,26 @@ describe('fetchPrecomputedConfiguration', () => {
             fetchedAt: Date.now()
         });
         expect(configuration.rules).toBeUndefined();
+        expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('captures fetchedAt before sending the request or reading its response', async () => {
+        jest.useFakeTimers().setSystemTime(1000);
+        const fetch = jest.fn(async () => {
+            jest.setSystemTime(2000);
+            return response(payload(), {
+                json: jest.fn(async () => {
+                    jest.setSystemTime(3000);
+                    return payload();
+                })
+            });
+        });
+        const configuration = await fetchPrecomputedConfiguration({
+            ...options,
+            fetch
+        });
+        expect(configuration.precomputed?.fetchedAt).toBe(1000);
+        expect(fetch).toHaveBeenCalledTimes(1);
         expect(jest.getTimerCount()).toBe(0);
     });
 
@@ -221,7 +243,7 @@ describe('fetchPrecomputedConfiguration', () => {
             empty: 'null',
             list: '[1,"two"]',
             nested: '{"key":false}',
-            date: '"2026-01-01T00:00:00.000Z"'
+            date: '2026-01-01T00:00:00.000Z'
         });
         expect(configuration.precomputed?.context).toEqual({
             targetingKey: 'user-1',
@@ -233,6 +255,51 @@ describe('fetchPrecomputedConfiguration', () => {
             date: '2026-01-01T00:00:00.000Z'
         });
     });
+
+    it.each([
+        {
+            type: 'Date',
+            value: new Date('2026-01-01T00:00:00Z'),
+            expected: '2026-01-01T00:00:00.000Z'
+        },
+        {
+            type: 'string-valued toJSON',
+            value: { toJSON: () => 'US' },
+            expected: 'US'
+        }
+    ])(
+        'uses the same normalized $type attribute when refetching the saved context',
+        async ({ value, expected }) => {
+            const fetch = jest.fn().mockResolvedValue(response());
+            const configuration = await fetchPrecomputedConfiguration({
+                ...options,
+                context: ({
+                    targetingKey: 'user-1',
+                    attribute: value
+                } as unknown) as EvaluationContext,
+                fetch
+            });
+            const captured = getPrecomputedContext(
+                configurationFromString(configurationToString(configuration))
+            );
+            expect(captured).toEqual({
+                targetingKey: 'user-1',
+                attribute: expected
+            });
+            expect(request(fetch).subject.targeting_attributes).toEqual({
+                targetingKey: 'user-1',
+                attribute: expected
+            });
+
+            const refetch = jest.fn().mockResolvedValue(response());
+            await fetchPrecomputedConfiguration({
+                ...options,
+                context: captured as EvaluationContext,
+                fetch: refetch
+            });
+            expect(request(refetch).subject).toEqual(request(fetch).subject);
+        }
+    );
 
     it.each([{}, { targetingKey: '' }, { targetingKey: undefined }])(
         'supports anonymous context %j',
@@ -445,7 +512,7 @@ describe('fetchPrecomputedConfiguration', () => {
         ).toBe(42);
     });
 
-    it('rejects a response that applied a different experimentation policy', async () => {
+    it('returns a parser error when a response applied a different experimentation policy', async () => {
         const body = payload();
         Object.assign(body.data.attributes, {
             evaluation_options: {
@@ -456,7 +523,10 @@ describe('fetchPrecomputedConfiguration', () => {
         const fetch = jest.fn().mockResolvedValue(response(body));
         await expect(
             fetchPrecomputedConfiguration({ ...options, fetch })
-        ).rejects.toMatchObject({ code: ErrorCode.PARSE_ERROR });
+        ).resolves.toEqual({
+            precomputedError:
+                'The assignment response used a different experimentation opt-out policy'
+        });
     });
 
     describe('flag selection', () => {
@@ -702,7 +772,8 @@ describe('fetchPrecomputedConfiguration', () => {
                     })
                 ).rejects.toMatchObject({
                     code: ErrorCode.GENERAL,
-                    message: 'ASSIGNMENT_AUTHORIZATION_FAILED'
+                    reason: 'ASSIGNMENT_AUTHORIZATION_FAILED',
+                    message: 'Assignment authorization failed'
                 });
             }
         );
@@ -847,7 +918,8 @@ describe('fetchPrecomputedConfiguration', () => {
                 context: { ...options.context, dd_assignment_token: token }
             }).catch(caught => caught);
             expect(failure).toMatchObject({
-                name: 'Error',
+                name: 'GeneralError',
+                code: ErrorCode.GENERAL,
                 message: 'Failed to fetch flag configuration: HTTP 401'
             });
             expect(failure.stack).not.toContain(token);
@@ -892,6 +964,25 @@ describe('fetchPrecomputedConfiguration', () => {
                 expect(fetch).toHaveBeenCalledTimes(1);
             }
         );
+
+        it('uses the safe fallback when an error name accessor throws', async () => {
+            const error = Object.defineProperty(new Error(token), 'name', {
+                get() {
+                    throw new Error(token);
+                }
+            });
+            const fetch = jest.fn().mockRejectedValue(error);
+            const failure = await fetchPrecomputedConfiguration({
+                ...options,
+                fetch,
+                context: { ...options.context, dd_assignment_token: token }
+            }).catch(caught => caught);
+            expect(failure.message).toBe(
+                'Failed to fetch flag configuration: transport error'
+            );
+            expect(failure.stack).not.toContain(token);
+            expect(failure.cause).toBeUndefined();
+        });
 
         it.each(['AbortError', 'TimeoutError'])(
             'preserves %s classification with a fixed message',
@@ -989,9 +1080,10 @@ describe('fetchPrecomputedConfiguration', () => {
                 );
             await expect(
                 fetchPrecomputedConfiguration({ ...options, fetch })
-            ).rejects.toThrow(
-                'Failed to fetch flag configuration: Request failed'
-            );
+            ).rejects.toMatchObject({
+                code: ErrorCode.GENERAL,
+                message: 'Failed to fetch flag configuration: Request failed'
+            });
             expect(fetch).toHaveBeenCalledTimes(1);
             expect(jest.getTimerCount()).toBe(0);
         }
