@@ -236,7 +236,9 @@ describe('DatadogOfflineOpenFeatureProvider (legacy core SDK without the evaluat
         const provider = new DatadogOfflineOpenFeatureProvider();
         const emitSpy = jest.spyOn(provider.events, 'emit');
 
-        provider.setConfiguration({} as never);
+        expect(provider.setConfiguration(precomputedConfiguration())).toBe(
+            true
+        );
 
         expect(mockFlagsClient.setConfiguration).toHaveBeenCalled();
         // A healthy (re)loaded config is a configuration change, not a status transition.
@@ -246,12 +248,12 @@ describe('DatadogOfflineOpenFeatureProvider (legacy core SDK without the evaluat
         expect(emitSpy).not.toHaveBeenCalledWith(ProviderEvents.Ready);
     });
 
-    it('emits PROVIDER_ERROR with a top-level errorCode on an invalid configuration', () => {
+    it('emits PROVIDER_ERROR with a top-level errorCode on a reconciliation failure', () => {
         const provider = new DatadogOfflineOpenFeatureProvider();
         const emitSpy = jest.spyOn(provider.events, 'emit');
 
         mockFlagsClient.setConfiguration.mockReturnValueOnce(generalError);
-        provider.setConfiguration({} as never);
+        provider.setConfiguration(precomputedConfiguration());
 
         expect(emitSpy).toHaveBeenCalledWith(
             ProviderEvents.Error,
@@ -267,7 +269,7 @@ describe('DatadogOfflineOpenFeatureProvider (legacy core SDK without the evaluat
         const emitSpy = jest.spyOn(provider.events, 'emit');
 
         mockFlagsClient.setConfiguration.mockReturnValueOnce(mismatch);
-        provider.setConfiguration({} as never);
+        provider.setConfiguration(precomputedConfiguration());
         expect(emitSpy).toHaveBeenCalledWith(
             ProviderEvents.Error,
             expect.objectContaining({ errorCode: ErrorCode.INVALID_CONTEXT })
@@ -275,17 +277,17 @@ describe('DatadogOfflineOpenFeatureProvider (legacy core SDK without the evaluat
 
         // A subsequent valid config recovers: READY clears the ERROR status, CONFIGURATION_CHANGED
         // signals the new flags.
-        provider.setConfiguration({} as never);
+        provider.setConfiguration(precomputedConfiguration());
         expect(emitSpy).toHaveBeenCalledWith(ProviderEvents.Ready);
         expect(emitSpy).toHaveBeenCalledWith(
             ProviderEvents.ConfigurationChanged
         );
     });
 
-    it('rejects initialize when a config was loaded (pre-registration) and is invalid', async () => {
+    it('rejects initialize when a decoded configuration cannot be reconciled', async () => {
         const provider = new DatadogOfflineOpenFeatureProvider();
         mockFlagsClient.setConfiguration.mockReturnValueOnce(generalError);
-        provider.setConfiguration({} as never);
+        provider.setConfiguration(precomputedConfiguration());
 
         // A pre-registration setConfiguration error had no listeners, and the empty initialize
         // context reconciles to the same error, so initialize rejects -> the Web SDK starts the
@@ -295,6 +297,23 @@ describe('DatadogOfflineOpenFeatureProvider (legacy core SDK without the evaluat
         );
         await expect(provider.initialize({})).rejects.toThrow(GeneralError);
     });
+
+    it.each([null, undefined, {}, { rulesError: 'Malformed rules' }])(
+        'rejects %p before calling the legacy client or changing lifecycle state',
+        configuration => {
+            const provider = new DatadogOfflineOpenFeatureProvider();
+            const emit = jest.spyOn(provider.events, 'emit');
+            expect(provider.setConfiguration(configuration as never)).toBe(
+                false
+            );
+            expect(mockFlagsClient.setConfiguration).not.toHaveBeenCalled();
+            expect(emit).not.toHaveBeenCalled();
+            expect(InternalLog.log).toHaveBeenLastCalledWith(
+                'DatadogOfflineOpenFeatureProvider rejected a configuration with no decoded capability; active configuration unchanged',
+                SdkVerbosity.WARN
+            );
+        }
+    );
 
     it('resolves boolean evaluation through the client', () => {
         const provider = new DatadogOfflineOpenFeatureProvider();

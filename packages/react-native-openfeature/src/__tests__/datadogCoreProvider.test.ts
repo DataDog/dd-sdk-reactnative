@@ -7,6 +7,7 @@
 import { configurationFromString } from '@datadog/flagging-core/rules-based';
 import * as flaggingCore from '@datadog/flagging-core';
 import type { FlagsConfiguration } from '@datadog/flagging-core';
+import { InternalLog, SdkVerbosity } from '@datadog/mobile-react-native';
 import {
     ErrorCode,
     InvalidContextError,
@@ -31,10 +32,16 @@ jest.mock('@datadog/flagging-core', () => ({
     ...jest.requireActual('@datadog/flagging-core')
 }));
 
-// No native SDK initialization, networking, or tracking is needed for this provider.
-jest.mock('@datadog/mobile-react-native', () => {
-    throw new Error('The core provider must not import the native SDK');
-});
+// Only the JS diagnostic logger is needed; the native Flags client must not be accessed.
+jest.mock('@datadog/mobile-react-native', () => ({
+    InternalLog: { log: jest.fn() },
+    SdkVerbosity: { WARN: 'warn' },
+    get DdFlags() {
+        throw new Error(
+            'The core provider must not use the native Flags client'
+        );
+    }
+}));
 
 const logger: Logger = {
     debug: jest.fn(),
@@ -368,71 +375,98 @@ describe('DatadogCoreProvider', () => {
         configurationFromString('not json'),
         { rulesError: 'Malformed rules data' }
     ])(
-        'rejects an unusable configuration with a parse error',
+        'rejects an unusable initial configuration without installing it',
         async configuration => {
-            const provider = configuredProvider(configuration);
+            const provider = new DatadogCoreProvider();
+            expect(provider.setConfiguration(configuration)).toBe(false);
+            expect(provider.getConfiguration()).toBeUndefined();
             await expect(provider.initialize()).rejects.toBeInstanceOf(
-                ParseError
+                ProviderNotReadyError
             );
             expect(
                 provider.resolveBooleanEvaluation('missing', true, {}, logger)
             ).toMatchObject({
                 value: true,
                 reason: 'ERROR',
-                errorCode: ErrorCode.PARSE_ERROR
+                errorCode: ErrorCode.PROVIDER_NOT_READY
             });
         }
     );
 
     it.each([null, undefined, 'not a configuration', 42])(
-        'rejects a non-object runtime configuration (%p) with a parse error',
+        'rejects a non-object runtime configuration (%p) without installing it',
         async configuration => {
             const provider = configuredProvider(
                 (configuration as unknown) as FlagsConfiguration
             );
             await expect(provider.initialize()).rejects.toBeInstanceOf(
-                ParseError
+                ProviderNotReadyError
             );
             expect(
                 provider.resolveBooleanEvaluation('missing', true, {}, logger)
             ).toEqual({
                 value: true,
                 reason: 'ERROR',
-                errorCode: ErrorCode.PARSE_ERROR,
-                errorMessage: 'Flags configuration must be an object'
+                errorCode: ErrorCode.PROVIDER_NOT_READY,
+                errorMessage: 'No flags configuration has been set'
             });
         }
     );
 
-    it('replaces a usable configuration with a parse error when given null after initialization', async () => {
-        const provider = configuredProvider(rulesConfiguration());
-        await provider.initialize({});
-        const errorHandler = jest.fn();
-        provider.events.addHandler(ProviderEvents.Error, errorHandler);
-
-        expect(() =>
-            provider.setConfiguration((null as unknown) as FlagsConfiguration)
-        ).not.toThrow();
-        expect(errorHandler).toHaveBeenLastCalledWith({
-            error: expect.any(ParseError),
-            message: 'Flags configuration must be an object',
-            errorCode: ErrorCode.PARSE_ERROR
-        });
-        expect(
-            provider.resolveBooleanEvaluation('test-flag', false, {}, logger)
-        ).toMatchObject({
-            value: false,
-            reason: 'ERROR',
-            errorCode: ErrorCode.PARSE_ERROR
-        });
-        expect(rulesConfigurationId(provider)).toBeUndefined();
-
-        // A later valid configuration recovers.
-        const readyHandler = jest.fn();
-        provider.events.addHandler(ProviderEvents.Ready, readyHandler);
-        provider.setConfiguration(rulesConfiguration());
-        expect(readyHandler).toHaveBeenCalledTimes(1);
-    });
+    it.each([
+        null,
+        undefined,
+        {},
+        configurationFromString('not json'),
+        configurationFromString('{"version":999}'),
+        configurationFromString(
+            '{"version":1,"rules":{"response":"not-base64!"}}'
+        ),
+        configurationFromString(
+            '{"version":1,"precomputed":{"response":"not-json"}}'
+        )
+    ])(
+        'retains configuration, identity and events after rejecting %p',
+        async invalid => {
+            const configuration = rulesConfiguration();
+            const provider = configuredProvider(configuration);
+            await provider.initialize(matchingContext);
+            const id = rulesConfigurationId(provider);
+            expect(id).toEqual(expect.any(String));
+            const events = jest.fn();
+            provider.events.addHandler(ProviderEvents.Error, events);
+            provider.events.addHandler(ProviderEvents.Ready, events);
+            provider.events.addHandler(
+                ProviderEvents.ConfigurationChanged,
+                events
+            );
+            expect(
+                provider.setConfiguration(invalid as FlagsConfiguration)
+            ).toBe(false);
+            expect(provider.getConfiguration()).toBe(configuration);
+            expect(rulesConfigurationId(provider)).toBe(id);
+            expect(events).not.toHaveBeenCalled();
+            expect(InternalLog.log).toHaveBeenLastCalledWith(
+                'DatadogCoreProvider rejected a configuration with no decoded capability; active configuration unchanged',
+                SdkVerbosity.WARN
+            );
+            expect(
+                provider.resolveBooleanEvaluation(
+                    'test-flag',
+                    false,
+                    matchingContext,
+                    logger
+                )
+            ).toMatchObject({
+                value: true,
+                variant: 'on'
+            });
+            const replacement = rulesConfiguration();
+            expect(provider.setConfiguration(replacement)).toBe(true);
+            expect(provider.getConfiguration()).toBe(replacement);
+            expect(events).toHaveBeenCalledTimes(1);
+        }
+    );
 
     it('defers configuration events and validation until initialization supplies the context', async () => {
         const provider = new DatadogCoreProvider();
@@ -445,6 +479,11 @@ describe('DatadogCoreProvider', () => {
         provider.events.addHandler(ProviderEvents.Error, handler);
         provider.setConfiguration({});
         provider.setConfiguration(precomputedConfiguration());
+        expect(
+            provider.setConfiguration({
+                precomputedError: 'Malformed precomputed data'
+            })
+        ).toBe(false);
         expect(handler).not.toHaveBeenCalled();
         await expect(
             provider.initialize(matchingContext)
@@ -468,7 +507,7 @@ describe('DatadogCoreProvider', () => {
         expect(events).toEqual(['ready', 'changed', 'changed']);
     });
 
-    it('emits precise error events for invalid replacement configurations and context mismatches', async () => {
+    it('rejects undecoded input but installs a decoded snapshot for another context', async () => {
         const provider = configuredProvider(rulesConfiguration());
         const errorHandler = jest.fn();
         const changedHandler = jest.fn();
@@ -479,13 +518,11 @@ describe('DatadogCoreProvider', () => {
             changedHandler
         );
 
-        provider.setConfiguration({});
-        expect(errorHandler).toHaveBeenLastCalledWith({
-            error: expect.any(ParseError),
-            message: 'Flags configuration contains no usable capability',
-            errorCode: ErrorCode.PARSE_ERROR
-        });
-        provider.setConfiguration(precomputedConfiguration());
+        expect(provider.setConfiguration({})).toBe(false);
+        expect(errorHandler).not.toHaveBeenCalled();
+        const configuration = precomputedConfiguration();
+        expect(provider.setConfiguration(configuration)).toBe(true);
+        expect(provider.getConfiguration()).toBe(configuration);
         expect(errorHandler).toHaveBeenLastCalledWith({
             error: expect.any(InvalidContextError),
             message:

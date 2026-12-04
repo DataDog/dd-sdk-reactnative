@@ -332,24 +332,29 @@ precomputed-only `configurationFromString` helper.
   make a precomputed-only provider enter `ERROR`. Use the same domain for registration,
   evaluations, and subsequent `OpenFeature.setContext('datadog-core', context)` calls.
 - Load configuration before registering the provider. Missing configuration causes initialization to
-  fail with `PROVIDER_NOT_READY`. Unusable configuration produces `PARSE_ERROR`. If initialization
+  fail with `PROVIDER_NOT_READY`. Rejected initial input leaves it unconfigured. If initialization
   fails, wait for it to finish before loading a valid configuration.
-- Replacing a usable configuration emits `ConfigurationChanged`. An unusable replacement emits
-  `Error`. Loading a usable configuration after an error emits `Ready`, followed by
-  `ConfigurationChanged`.
+- `setConfiguration()` returns `false` and logs a fixed warning when neither capability decoded.
+  Rejection preserves the active configuration, status, and exposure deduplication identity, and
+  emits no lifecycle events. A decoded sibling remains usable when the other failed to parse.
+  It returns `true` when installed, including a valid snapshot for another context, which can
+  still emit `Error`. A usable replacement emits `ConfigurationChanged`; recovery from a
+  context or initialization error emits `Ready` first.
 
 ### Offline initialization
 
 Use `DatadogOfflineOpenFeatureProvider` to evaluate manually supplied precomputed or rules-based
 configurations with native exposure or RUM tracking. The provider does not fetch configuration;
 supply it with `setConfiguration`. For evaluation without tracking, use `DatadogCoreProvider`.
+Like `DatadogCoreProvider`, its setter returns `false` without changing configuration, tracking,
+or lifecycle state when neither capability decoded, and `true` when installed.
 
 Rules-based evaluation requires `@datadog/mobile-react-native` and
 `@datadog/mobile-react-native-openfeature` 3.10.0 or later. Update both packages together to use the
 native tracking/evaluator bridge. With an older core SDK that lacks the bridge, precomputed
 configurations retain their previous behavior, but rules configurations produce a warning and
-`GENERAL` error rather than being silently ignored. A configuration that cannot be parsed reports
-`PARSE_ERROR`, as `DatadogCoreProvider` does.
+`GENERAL` error rather than being silently ignored. Individual malformed flags continue to report
+`PARSE_ERROR`; a snapshot with no decoded capability is rejected.
 
 #### Rules-based configuration
 

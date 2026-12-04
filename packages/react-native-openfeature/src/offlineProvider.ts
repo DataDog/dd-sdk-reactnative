@@ -130,8 +130,20 @@ export class DatadogOfflineOpenFeatureProvider extends DatadogCoreOpenFeaturePro
      * @param configuration A precomputed or rules-based configuration parsed with
      * `coreConfigurationFromString` from the `/rules-based` entry point. The existing precomputed-only `configurationFromString`
      * output remains supported.
+     * @returns False when neither capability decoded; the active configuration and lifecycle stay unchanged.
      */
-    setConfiguration(configuration: FlagsConfiguration): void {
+    setConfiguration(configuration: FlagsConfiguration): boolean {
+        if (
+            typeof configuration !== 'object' ||
+            configuration === null ||
+            (!configuration.rules && !configuration.precomputed)
+        ) {
+            InternalLog.log(
+                'DatadogOfflineOpenFeatureProvider rejected a configuration with no decoded capability; active configuration unchanged',
+                SdkVerbosity.WARN
+            );
+            return false;
+        }
         const result = this.installConfiguration(configuration);
 
         if (result.status === 'ready') {
@@ -152,6 +164,7 @@ export class DatadogOfflineOpenFeatureProvider extends DatadogCoreOpenFeaturePro
             };
             this.events.emit(ProviderEvents.Error, details);
         }
+        return true;
     }
 
     private installConfiguration(

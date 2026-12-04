@@ -10,6 +10,7 @@ import type {
     FlagTypeToValue
 } from '@datadog/flagging-core';
 import { evaluate, getFlagsConfigurationError } from '@datadog/flagging-core';
+import { InternalLog, SdkVerbosity } from '@datadog/mobile-react-native';
 import {
     InvalidContextError,
     OpenFeatureEventEmitter,
@@ -51,25 +52,25 @@ export class DatadogCoreEvaluationProvider implements Provider {
         return this.flagsConfiguration;
     }
 
-    setConfiguration(configuration: FlagsConfiguration): void {
-        const hadEvaluatableConfiguration = this.canEvaluateCurrentContext();
-        // Untyped callers can pass a non-object (e.g. `null`), which flagging-core cannot read.
-        // Like any other unusable configuration, it replaces the previous one and surfaces
-        // PARSE_ERROR until a valid configuration is set.
-        if (typeof configuration !== 'object' || configuration === null) {
-            this.flagsConfiguration = {
-                configurationError: 'Flags configuration must be an object'
-            };
-            this.flagsConfigurationId = undefined;
-        } else {
-            this.flagsConfiguration = configuration;
-            this.flagsConfigurationId = this.computeConfigurationId(
-                configuration
+    /** Return false without changing the active configuration when no capability was decoded. */
+    setConfiguration(configuration: FlagsConfiguration): boolean {
+        if (
+            typeof configuration !== 'object' ||
+            configuration === null ||
+            (!configuration.rules && !configuration.precomputed)
+        ) {
+            InternalLog.log(
+                'DatadogCoreProvider rejected a configuration with no decoded capability; active configuration unchanged',
+                SdkVerbosity.WARN
             );
+            return false;
         }
+        const hadEvaluatableConfiguration = this.canEvaluateCurrentContext();
+        this.flagsConfiguration = configuration;
+        this.flagsConfigurationId = this.computeConfigurationId(configuration);
 
         if (this.context === undefined) {
-            return;
+            return true;
         }
 
         const error = toOpenFeatureError(
@@ -83,13 +84,14 @@ export class DatadogCoreEvaluationProvider implements Provider {
                 errorCode: error.code
             };
             this.events.emit(ProviderEvents.Error, details);
-            return;
+            return true;
         }
 
         if (!hadEvaluatableConfiguration) {
             this.events.emit(ProviderEvents.Ready);
         }
         this.events.emit(ProviderEvents.ConfigurationChanged);
+        return true;
     }
 
     initialize(context: EvaluationContext = {}): Promise<void> {

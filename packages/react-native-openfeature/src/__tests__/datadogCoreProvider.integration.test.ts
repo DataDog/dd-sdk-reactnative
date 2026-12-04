@@ -159,25 +159,36 @@ describe('DatadogCoreProvider with OpenFeature', () => {
         expect(client.getBooleanValue('boolean-flag', false)).toBe(true);
     });
 
-    it('propagates parse errors from configuration replacement, then recovers and serves new values', async () => {
+    it('retains readiness and evaluations after rejection, then accepts a valid replacement', async () => {
         const provider = precomputedProvider();
         await OpenFeature.setProviderAndWait(DOMAIN, provider, matchingContext);
         const client = OpenFeature.getClient(DOMAIN);
         const changed = jest.fn();
+        const error = jest.fn();
+        const ready = jest.fn();
         client.addHandler(ProviderEvents.ConfigurationChanged, changed);
-        provider.setConfiguration(coreConfigurationFromString('not json'));
-        expect(client.providerStatus).toBe(ProviderStatus.ERROR);
+        client.addHandler(ProviderEvents.Error, error);
+        client.addHandler(ProviderEvents.Ready, ready);
+        ready.mockClear();
+        const configuration = provider.getConfiguration();
+        expect(
+            provider.setConfiguration(coreConfigurationFromString('not json'))
+        ).toBe(false);
+        expect(provider.getConfiguration()).toBe(configuration);
+        expect(client.providerStatus).toBe(ProviderStatus.READY);
         expect(client.getBooleanDetails('boolean-flag', false)).toMatchObject({
-            value: false,
-            errorCode: ErrorCode.PARSE_ERROR
+            value: true,
+            variant: 'on'
         });
         expect(changed).not.toHaveBeenCalled();
+        expect(error).not.toHaveBeenCalled();
+        expect(ready).not.toHaveBeenCalled();
 
         const replacement = precomputedConfiguration();
         replacement.precomputed.response.data.attributes.flags[
             'string-flag'
         ].variationValue = 'updated';
-        provider.setConfiguration(replacement);
+        expect(provider.setConfiguration(replacement)).toBe(true);
         expect(client.providerStatus).toBe(ProviderStatus.READY);
         expect(client.getStringValue('string-flag', 'default')).toBe('updated');
         expect(changed).toHaveBeenCalledTimes(1);
@@ -212,7 +223,7 @@ describe('DatadogCoreProvider with OpenFeature', () => {
             );
             provider.setConfiguration({});
             expect(OpenFeature.getClient(DOMAIN).providerStatus).toBe(
-                ProviderStatus.ERROR
+                ProviderStatus.READY
             );
             expect(OpenFeature.getClient(otherDomain).providerStatus).toBe(
                 ProviderStatus.READY
