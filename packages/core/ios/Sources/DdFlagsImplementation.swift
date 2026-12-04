@@ -131,7 +131,11 @@ public class DdFlagsImplementation: NSObject {
             reject("INVALID_FLAG_ASSIGNMENT", "Failed to parse tracking metadata from the provided raw flag data.", nil)
             return
         }
-        client.sendFlagExposure(key: key, assignment: assignment, context: buildEvaluationContext(targetingKey: targetingKey, attributes: attributes))
+
+        let evaluationContext = buildEvaluationContext(targetingKey: targetingKey, attributes: attributes)
+
+        client.sendFlagExposure(key: key, assignment: assignment, context: evaluationContext)
+
         resolve(nil)
     }
 
@@ -141,7 +145,11 @@ public class DdFlagsImplementation: NSObject {
             reject("CLIENT_NOT_INITIALIZED", "Flags client '\(clientName)' is not properly initialized.", nil)
             return
         }
-        client.sendFlagRUMEvaluation(key: key, variant: variant, context: buildEvaluationContext(targetingKey: targetingKey, attributes: attributes))
+
+        let evaluationContext = buildEvaluationContext(targetingKey: targetingKey, attributes: attributes)
+
+        client.sendFlagRUMEvaluation(key: key, variant: variant, context: evaluationContext)
+
         resolve(nil)
     }
 
@@ -245,7 +253,7 @@ extension NSDictionary {
             variation: .unknown(""),
             reason: "",
             doLog: doLog,
-            serialID: (object(forKey: "serialId") as? String).flatMap(Int.init)
+            serialID: (object(forKey: serialIDKey) as? String).flatMap(Int.init)
         )
     }
 
