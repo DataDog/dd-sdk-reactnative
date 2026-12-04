@@ -624,6 +624,93 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
         expect(NativeDdFlags.trackEvaluation).toHaveBeenCalledTimes(2);
     });
 
+    it.each([
+        { kind: 'obfuscated', source: 'rules' },
+        { kind: 'null-flags', source: 'rules' },
+        { kind: 'obfuscated', source: 'precomputed' },
+        { kind: 'null-flags', source: 'precomputed' }
+    ])(
+        'retains $source evaluation and tracking when native decoding rejects $kind data',
+        async ({ kind, source }) => {
+            const { provider, flagsClient, name } = setup(
+                source === 'rules'
+                    ? rulesConfiguration()
+                    : precomputedConfiguration()
+            );
+            const flagKey = source === 'rules' ? 'test-flag' : 'boolean-flag';
+            await OpenFeature.setProviderAndWait(provider, matchingContext);
+            const client = OpenFeature.getClient();
+            expect(client.getBooleanValue(flagKey, false)).toBe(true);
+            const emit = jest.spyOn(provider.events, 'emit');
+            const replacement = precomputedConfiguration();
+            Object.assign(
+                replacement.precomputed.response.data.attributes,
+                kind === 'obfuscated' ? { obfuscated: true } : { flags: null }
+            );
+
+            expect(provider.setConfiguration(replacement)).toBe(false);
+            expect(emit).not.toHaveBeenCalled();
+            expect(client.providerStatus).toBe(ProviderStatus.READY);
+            expect(client.getBooleanValue(flagKey, false)).toBe(true);
+            expect(flagsClient.getBooleanValue(flagKey, false)).toBe(true);
+            expect(NativeDdFlags.trackEvaluation).toHaveBeenLastCalledWith(
+                name,
+                flagKey,
+                expect.objectContaining({
+                    value: true,
+                    allocationKey: 'allocation'
+                }),
+                'user-1',
+                { country: 'US' }
+            );
+            expect(NativeDdFlags.setEvaluationContext).not.toHaveBeenCalled();
+        }
+    );
+
+    it('preserves an existing context error on rejection and emits Ready on a later usable update', async () => {
+        const { provider } = setup(precomputedConfiguration());
+        await OpenFeature.setProviderAndWait(provider, matchingContext);
+        await OpenFeature.setContext({
+            targetingKey: 'other-user',
+            country: 'US'
+        });
+        const client = OpenFeature.getClient();
+        expect(client.providerStatus).toBe(ProviderStatus.ERROR);
+        const emit = jest.spyOn(provider.events, 'emit');
+
+        expect(provider.setConfiguration({})).toBe(false);
+        expect(emit).not.toHaveBeenCalled();
+        expect(client.providerStatus).toBe(ProviderStatus.ERROR);
+        expect(client.getBooleanDetails('boolean-flag', false)).toMatchObject({
+            value: false,
+            errorCode: ErrorCode.INVALID_CONTEXT
+        });
+
+        expect(provider.setConfiguration(rulesConfiguration())).toBe(true);
+        expect(emit.mock.calls.map(([type]) => type)).toEqual([
+            ProviderEvents.Ready,
+            ProviderEvents.ConfigurationChanged
+        ]);
+        expect(client.providerStatus).toBe(ProviderStatus.READY);
+        expect(client.getBooleanValue('test-flag', false)).toBe(true);
+    });
+
+    it('reconciles a new context against the retained rules after rejection', async () => {
+        const { provider } = setup(rulesConfiguration());
+        await OpenFeature.setProviderAndWait(provider, matchingContext);
+        const client = OpenFeature.getClient();
+        expect(client.getBooleanValue('test-flag', false)).toBe(true);
+        expect(provider.setConfiguration({})).toBe(false);
+
+        await OpenFeature.setContext({ targetingKey: 'user-1', country: 'CA' });
+        expect(client.providerStatus).toBe(ProviderStatus.READY);
+        expect(client.getBooleanDetails('test-flag', true)).toMatchObject({
+            value: false,
+            reason: 'SPLIT'
+        });
+        expect(NativeDdFlags.setEvaluationContext).not.toHaveBeenCalled();
+    });
+
     it('tracks the rules result, not a same-key precomputed entry, when the snapshot does not match', async () => {
         const configuration = {
             ...rulesConfiguration(),
@@ -717,12 +804,14 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
         }
     );
 
-    it('logs a fixed rejection diagnostic when the precomputed-only parser yields no configuration', () => {
+    it('points to the rules parser when the precomputed-only parser yields no configuration', () => {
         const log = jest.spyOn(InternalLog, 'log');
         const { provider } = setup(configurationFromString(rulesWire));
         expect(provider).toBeDefined();
         expect(log).toHaveBeenCalledWith(
-            'DatadogOfflineOpenFeatureProvider rejected a configuration with no decoded capability; active configuration unchanged',
+            expect.stringContaining(
+                'configurationFromString is precomputed-only; parse rules-based wires with coreConfigurationFromString from the /rules-based entry point.'
+            ),
             expect.anything()
         );
     });

@@ -52,7 +52,10 @@ export class DatadogCoreEvaluationProvider implements Provider {
         return this.flagsConfiguration;
     }
 
-    /** Return false without changing the active configuration when no capability was decoded. */
+    /**
+     * Return true when installed, even if the current context cannot use it.
+     * Return false without changing the active configuration when no capability was decoded.
+     */
     setConfiguration(configuration: FlagsConfiguration): boolean {
         if (
             typeof configuration !== 'object' ||

@@ -309,7 +309,9 @@ describe('DatadogOfflineOpenFeatureProvider (legacy core SDK without the evaluat
             expect(mockFlagsClient.setConfiguration).not.toHaveBeenCalled();
             expect(emit).not.toHaveBeenCalled();
             expect(InternalLog.log).toHaveBeenLastCalledWith(
-                'DatadogOfflineOpenFeatureProvider rejected a configuration with no decoded capability; active configuration unchanged',
+                expect.stringContaining(
+                    'DatadogOfflineOpenFeatureProvider rejected a configuration with no decoded capability; active configuration unchanged'
+                ),
                 SdkVerbosity.WARN
             );
         }

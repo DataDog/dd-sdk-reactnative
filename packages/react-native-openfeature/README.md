@@ -334,7 +334,8 @@ precomputed-only `configurationFromString` helper.
 - Load configuration before registering the provider. Missing configuration causes initialization to
   fail with `PROVIDER_NOT_READY`. Rejected initial input leaves it unconfigured. If initialization
   fails, wait for it to finish before loading a valid configuration.
-- `setConfiguration()` returns `false` and logs a fixed warning when neither capability decoded.
+- `setConfiguration()` returns `false` when neither capability decoded. Check its return value to
+  detect rejection; a fixed warning is logged only when SDK verbosity is `WARN`, `INFO`, or `DEBUG`.
   Rejection preserves the active configuration, status, and exposure deduplication identity, and
   emits no lifecycle events. A decoded sibling remains usable when the other failed to parse.
   It returns `true` when installed, including a valid snapshot for another context, which can
@@ -347,14 +348,19 @@ Use `DatadogOfflineOpenFeatureProvider` to evaluate manually supplied precompute
 configurations with native exposure or RUM tracking. The provider does not fetch configuration;
 supply it with `setConfiguration`. For evaluation without tracking, use `DatadogCoreProvider`.
 Like `DatadogCoreProvider`, its setter returns `false` without changing configuration, tracking,
-or lifecycle state when neither capability decoded, and `true` when installed.
+or lifecycle state when neither capability decoded. With the evaluator bridge, this includes
+precomputed decoding rejecting the only capability. It returns `true` when installed. Check the return value to detect
+rejection; warning output requires SDK verbosity `WARN`, `INFO`, or `DEBUG`.
 
 Rules-based evaluation requires `@datadog/mobile-react-native` and
 `@datadog/mobile-react-native-openfeature` 3.10.0 or later. Update both packages together to use the
 native tracking/evaluator bridge. With an older core SDK that lacks the bridge, precomputed
 configurations retain their previous behavior, but rules configurations produce a warning and
-`GENERAL` error rather than being silently ignored. Individual malformed flags continue to report
-`PARSE_ERROR`; a snapshot with no decoded capability is rejected.
+`GENERAL` error rather than being silently ignored. With the evaluator bridge, individual flags
+recorded as malformed by `coreConfigurationFromString` report `PARSE_ERROR`; other malformed
+entries are skipped and report `FLAG_NOT_FOUND`. A snapshot with no decoded capability is rejected.
+The legacy `FlagsClient` precomputed path retains its released behavior, including replacement on
+a decode failure. Rejection retention for those failures requires the evaluator bridge.
 
 #### Rules-based configuration
 
