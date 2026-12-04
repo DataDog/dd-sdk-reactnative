@@ -812,6 +812,37 @@ describe('fetchPrecomputedConfiguration', () => {
             }
         );
 
+        it.each([
+            {
+                description: 'a null entry',
+                errors: [null, { code: 'ASSIGNMENT_AUTHORIZATION_FAILED' }]
+            },
+            {
+                description: 'an unrelated error',
+                errors: [
+                    { code: 'OTHER' },
+                    { code: 'ASSIGNMENT_AUTHORIZATION_FAILED' }
+                ]
+            }
+        ])(
+            'finds the assignment authorization code after $description in a 401 errors array',
+            async ({ errors }) => {
+                const fetch = jest
+                    .fn()
+                    .mockResolvedValue(
+                        response({ errors }, { ok: false, status: 401 })
+                    );
+                await expect(
+                    fetchPrecomputedConfiguration({ ...options, fetch })
+                ).rejects.toMatchObject({
+                    name: 'GeneralError',
+                    code: ErrorCode.GENERAL,
+                    reason: 'ASSIGNMENT_AUTHORIZATION_FAILED',
+                    message: 'Assignment authorization failed'
+                });
+            }
+        );
+
         it.each([200, 403])(
             'does not interpret an authorization code in an HTTP %i response',
             async status => {
