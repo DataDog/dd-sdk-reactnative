@@ -129,7 +129,7 @@ class ReactNativeInternalCallback(
      * @return The currently active [Activity], or `null` if none is available.
      */
     override fun getCurrentActivity(): Activity? {
-        return reactContext.currentActivity
+        return reactContext.getCurrentActivity()
     }
 
     /**

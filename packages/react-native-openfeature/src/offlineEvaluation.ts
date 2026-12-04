@@ -98,7 +98,7 @@ export class OfflineEvaluation implements OfflineEvaluator {
                             variationValue: flag.value as JsonValue,
                             reason: flag.reason,
                             doLog: flag.doLog,
-                            // The native decoder does not keep the split serial ID; read it from the wire.
+                            // flagging-core needs the numeric wire ID; the bridge uses a decimal string.
                             serialId:
                                 precomputed.response.data.attributes.flags[key]
                                     ?.serialId
@@ -142,7 +142,7 @@ export class OfflineEvaluation implements OfflineEvaluator {
         // An omitted override adopts the normalized embedded context. Rules-only configurations
         // must not invent an anonymous subject: missing and explicitly empty keys differ.
         const embedded = this.configuration.precomputed?.context;
-        this.context =
+        const resolvedContext =
             context ??
             (embedded
                 ? {
@@ -150,11 +150,11 @@ export class OfflineEvaluation implements OfflineEvaluator {
                       attributes: withoutTargetingKey(embedded)
                   }
                 : { targetingKey: '', attributes: {} });
+        const normalizedContext = toOpenFeatureContext(resolvedContext);
         this.context = {
-            targetingKey: this.context.targetingKey,
-            attributes: withoutTargetingKey(toOpenFeatureContext(this.context))
+            targetingKey: resolvedContext.targetingKey,
+            attributes: withoutTargetingKey(normalizedContext)
         };
-        const normalizedContext = toOpenFeatureContext(this.context);
         // Snapshot matching retains released normalization/adoption. Only rules fallback uses the
         // original subject presence; native tracking still receives the normalized context.
         this.coreContext =
@@ -224,7 +224,11 @@ export class OfflineEvaluation implements OfflineEvaluator {
             : undefined;
         const serialId = result.flagMetadata?.__dd_split_serial_id;
         const serial =
-            typeof serialId === 'number' ? { serialId: String(serialId) } : {};
+            typeof serialId === 'number' &&
+            Number.isSafeInteger(serialId) &&
+            serialId >= 0
+                ? { serialId: String(serialId) }
+                : {};
         const flag: FlagCacheEntry = precomputed
             ? { ...precomputed, ...serial }
             : {
