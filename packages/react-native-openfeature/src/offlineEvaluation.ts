@@ -35,6 +35,8 @@ type FlagCacheEntry = FlagCache extends Map<string, infer Entry>
     ? Entry
     : never;
 
+export const NO_DECODED_CAPABILITY = Symbol('no decoded capability');
+
 const logger: Logger = {
     debug: message => InternalLog.log(String(message), SdkVerbosity.DEBUG),
     info: message => InternalLog.log(String(message), SdkVerbosity.INFO),
@@ -62,19 +64,6 @@ export class OfflineEvaluation implements OfflineEvaluator {
     ) {
         this.configuration = { ...configuration };
         const precomputed = configuration?.precomputed;
-        if (
-            !precomputed &&
-            !this.configuration.rules &&
-            this.configuration.configurationError === undefined &&
-            this.configuration.precomputedError === undefined &&
-            this.configuration.rulesError === undefined
-        ) {
-            // A bare {} has no capability. The precomputed-only parser returns it for a rules-only wire.
-            InternalLog.log(
-                'DatadogOfflineOpenFeatureProvider received no precomputed or rules configuration. configurationFromString is precomputed-only; parse rules-based wires with coreConfigurationFromString from the /rules-based entry point.',
-                SdkVerbosity.WARN
-            );
-        }
         if (precomputed) {
             try {
                 this.precomputedFlags = helpers.decodePrecomputedFlags(
@@ -125,6 +114,10 @@ export class OfflineEvaluation implements OfflineEvaluator {
                     }
                 };
             } catch (error) {
+                if (!this.configuration.rules) {
+                    // Abort the factory before FlagsClient replaces its active evaluator and cache.
+                    throw NO_DECODED_CAPABILITY;
+                }
                 // A malformed precomputed branch must not hide a usable rules branch.
                 this.configuration.precomputed = undefined;
                 this.configuration.precomputedError =
