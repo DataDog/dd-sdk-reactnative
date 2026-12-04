@@ -439,8 +439,13 @@ await OpenFeature.setProviderAndWait('checkout', provider, getPrecomputedContext
 const enabled = OpenFeature.getClient('checkout').getBooleanValue('checkout-enabled', false);
 ```
 
-Supply fetched snapshots to this package's OpenFeature providers, not to native
-`DdFlags.getClient().setConfiguration()`, which does not support encoded snapshots.
+Supply fetched snapshots to `DatadogCoreProvider` (from `/rules-based`) or
+`DatadogOfflineOpenFeatureProvider`. `DatadogOpenFeatureProvider` fetches its own assignments
+and does not accept snapshots. With `DatadogOfflineOpenFeatureProvider`, encoded snapshots
+require `@datadog/mobile-react-native` 3.10.0 or later, and snapshot matching ignores object
+and array attributes. Use `DatadogCoreProvider` when those attributes must match the snapshot.
+Do not supply encoded snapshots to native `DdFlags.getClient().setConfiguration()`, which
+does not support them.
 
 The helper accepts `clientToken`, `env`, `context`, and optional `applicationId`, `site`,
 `flagSelection`, `fetch`, `signal`, and `logger`. Each call makes one POST with RN SDK identity
