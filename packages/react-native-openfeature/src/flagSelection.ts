@@ -4,13 +4,19 @@
  * Copyright 2016-Present Datadog, Inc.
  */
 
-import type { FlagSelection, FlagSelectionError } from '@datadog/flagging-core';
+import type {
+    CanonicalFlagSelection,
+    FlagSelection,
+    FlagSelectionError
+} from '@datadog/flagging-core';
 import {
     canonicalizeFlagSelection,
     MAX_FLAG_SELECTION_KEY_PATTERN_BYTES,
     MAX_FLAG_SELECTION_TAG_BYTES,
     MAX_FLAG_SELECTION_VALUES
 } from '@datadog/flagging-core';
+
+import type { ConfigurationFetchLogger } from './configurationFetchTypes';
 
 // Fastly answers URLs over 8 KB with 414 URI Too Long: https://docs.fastly.com/products/network-services-resource-limits
 // Keep encoding and this limit aligned with openfeature-js-client's transport/flagSelection.ts.
@@ -24,10 +30,8 @@ const LIMIT_DESCRIPTIONS: Record<FlagSelectionError, string> = {
     invalid_tag: `each tag is at most ${MAX_FLAG_SELECTION_TAG_BYTES} UTF-8 bytes`
 };
 
-type SelectionLogger = { error(message: string): void };
-
 export function reportSelectionError(
-    logger: SelectionLogger,
+    logger: ConfigurationFetchLogger,
     message: string
 ): void {
     try {
@@ -40,7 +44,7 @@ export function reportSelectionError(
 export function applyFlagSelection(
     url: string,
     input: FlagSelection | undefined,
-    logger: SelectionLogger
+    logger: ConfigurationFetchLogger
 ): { url: string; selected: boolean } {
     const drop = (
         reason: FlagSelectionError,
@@ -53,10 +57,7 @@ export function applyFlagSelection(
         return { url, selected: false };
     };
     try {
-        const { selection, error } = canonicalizeFlagSelection(input);
-        if (error) {
-            return drop(error);
-        }
+        const selection = readFlagSelection(input, logger);
         if (!selection) {
             return { url, selected: false };
         }
@@ -82,6 +83,33 @@ export function applyFlagSelection(
         // Getters, proxies, and encoding failures can expose caller data through raw errors.
         return drop('malformed_selection');
     }
+}
+
+export function readFlagSelection(
+    input: FlagSelection | undefined,
+    logger: ConfigurationFetchLogger
+): CanonicalFlagSelection | undefined {
+    let selection: CanonicalFlagSelection | undefined;
+    let error: FlagSelectionError | undefined;
+    try {
+        ({ selection, error } = canonicalizeFlagSelection(input));
+        // JSON accepts unpaired surrogates that a changing array getter can introduce
+        // after canonicalizer validation. Validate the captured strings for both transports.
+        if (selection) {
+            for (const value of [...selection.tags, ...selection.keyPatterns]) {
+                encodeURIComponent(value);
+            }
+        }
+    } catch {
+        error = 'malformed_selection';
+    }
+    if (error) {
+        reportSelectionError(
+            logger,
+            `flagSelection was not sent (${error}: ${LIMIT_DESCRIPTIONS[error]}). Loading the full flag configuration.`
+        );
+    }
+    return error ? undefined : selection;
 }
 
 function encodeQueryValue(value: string): string {
