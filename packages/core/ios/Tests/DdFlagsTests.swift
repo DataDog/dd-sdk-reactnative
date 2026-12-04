@@ -147,6 +147,29 @@ class DdFlagsTests: XCTestCase {
         waitForExpectations(timeout: 1.0, handler: nil)
     }
 
+    func testSetEvaluationContextRejectsInvalidContextAndAuthorization() {
+        let cases: [(FlagsError, String, String)] = [
+            (.invalidContext, "INVALID_CONTEXT", "The evaluation context for flags client 'test_client' is invalid."),
+            (.assignmentAuthorizationFailed, "ASSIGNMENT_AUTHORIZATION_FAILED", "The flags service rejected subject authorization for client 'test_client'.")
+        ]
+        var rejections = 0
+        for (error, expectedCode, expectedMessage) in cases {
+            let client = MockFlagsClient()
+            client.errorToReturn = error
+            implementation.clientProviders["test_client"] = { client }
+
+            implementation.setEvaluationContext("test_client", targetingKey: "user", attributes: [:], resolve: { _ in
+                XCTFail("Should reject")
+            }, reject: { code, message, nativeError in
+                XCTAssertEqual(code, expectedCode)
+                XCTAssertEqual(message, expectedMessage)
+                XCTAssertNotNil(nativeError)
+                rejections += 1
+            })
+        }
+        XCTAssertEqual(rejections, cases.count)
+    }
+
     func testTrackEvaluation() {
         let expectation = self.expectation(description: "TrackEvaluation resolves")
 
