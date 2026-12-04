@@ -215,7 +215,10 @@ function toAssignment(details: EvaluationDetails<FlagValue>) {
         allocationKey,
         variationKey: details.variant,
         doLog: details.flagMetadata?.doLog === true,
-        ...(typeof serialId === 'number' || typeof serialId === 'string'
+        ...(typeof serialId === 'string' ||
+        (typeof serialId === 'number' &&
+            Number.isSafeInteger(serialId) &&
+            serialId >= 0)
             ? { serialId: String(serialId) }
             : {})
     };
