@@ -464,10 +464,12 @@ With `DatadogCoreProvider`, an original context containing omitted or converted 
 match the snapshot; flags then return their defaults with `INVALID_CONTEXT`.
 
 Selection follows the rules below but is sent in the POST body, so the rules URL-size limit
-does not apply. Flags are not filtered locally. `dd_assignment_token`, when present in the
-context, is sent only as the `DD-Assignment-Token` header and is excluded from the request's
-targeting attributes and saved configuration. Failures from requests with an assignment token
-use sanitized errors.
+does not apply. Flags are not filtered locally. `dd_assignment_token` is sent only as the
+`DD-Assignment-Token` header when it is a non-empty printable-ASCII string without whitespace.
+It is excluded from the request's targeting attributes and saved configuration. Missing,
+`null`, and empty values are omitted silently. Other values are omitted with a diagnostic,
+and the request continues without the header. Failures from requests with an assignment
+token use sanitized errors.
 
 HTTP and assignment-authorization failures use OpenFeature `GeneralError`. Authorization failures
 have the readable message `Assignment authorization failed` and the machine-readable `reason`
