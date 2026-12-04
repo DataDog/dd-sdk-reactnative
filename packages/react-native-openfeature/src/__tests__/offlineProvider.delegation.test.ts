@@ -223,7 +223,14 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
             if (!flag) {
                 throw new Error('Missing number fixture');
             }
-            Object.assign(flag, { variationType, variationValue: value });
+            Object.assign(flag, {
+                variationType,
+                variationValue: value,
+                serialId: 42,
+                reason: 'TARGETING_MATCH',
+                doLog: true,
+                extraLogging: { campaign: 'checkout', cohort: 7 }
+            });
             const { provider, name } = setup(configuration);
             await OpenFeature.setProviderAndWait(provider);
 
@@ -233,7 +240,17 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
             expect(NativeDdFlags.trackEvaluation).toHaveBeenLastCalledWith(
                 name,
                 'number-flag',
-                expect.objectContaining({ variationType, value }),
+                expect.objectContaining({
+                    key: 'number-flag',
+                    value,
+                    variationType,
+                    variationValue: String(value),
+                    variationKey: 'amount',
+                    allocationKey: 'allocation',
+                    reason: 'TARGETING_MATCH',
+                    doLog: true,
+                    serialId: '42'
+                }),
                 'user-1',
                 { country: 'US' }
             );
