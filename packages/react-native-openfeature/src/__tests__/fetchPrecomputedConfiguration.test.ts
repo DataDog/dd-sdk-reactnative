@@ -688,6 +688,40 @@ describe('fetchPrecomputedConfiguration', () => {
     describe('assignment authorization', () => {
         const token = 'synthetic.assignment.credential';
 
+        it.each(['AbortError', 'TimeoutError'] as const)(
+            'preserves %s while reading a successful assignment body',
+            async name => {
+                const error = Object.assign(new Error(token), {
+                    name,
+                    cause: { token },
+                    privateMetadata: token
+                });
+                const fetch = jest.fn().mockResolvedValue(
+                    response(payload(), {
+                        json: jest.fn().mockRejectedValue(error)
+                    })
+                );
+                const failure = await fetchPrecomputedConfiguration({
+                    ...options,
+                    fetch,
+                    context: { ...options.context, dd_assignment_token: token }
+                }).catch(caught => caught);
+
+                expect(failure).not.toBe(error);
+                expect(failure).toMatchObject({
+                    name,
+                    message:
+                        name === 'AbortError'
+                            ? 'Assignment download aborted'
+                            : 'Assignment download timed out'
+                });
+                expect(failure.code).toBeUndefined();
+                expect(failure.cause).toBeUndefined();
+                expect(failure.privateMetadata).toBeUndefined();
+                expect(String(failure.stack)).not.toContain(token);
+            }
+        );
+
         it('sends the opaque credential only in its reserved header, never in the context or wire', async () => {
             const context = { ...options.context, dd_assignment_token: token };
             const fetch = jest.fn().mockResolvedValue(response());
