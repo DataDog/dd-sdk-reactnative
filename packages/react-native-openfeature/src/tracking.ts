@@ -130,11 +130,8 @@ function createHook(
             active = false;
         }
         if (!active && !compatibilityWarningLogged) {
-            compatibilityWarningLogged = true;
-            // Older core packages may not expose InternalLog either.
-            // eslint-disable-next-line no-console
-            console.warn(
-                `DATADOG: Tracking hook disabled because the core SDK does not provide ${method}. Install matching versions of @datadog/mobile-react-native and @datadog/mobile-react-native-openfeature that support tracking hooks, then rebuild the native app.`
+            compatibilityWarningLogged = logCompatibilityWarning(
+                `Tracking hook disabled because the core SDK does not provide ${method}. Install matching versions of @datadog/mobile-react-native and @datadog/mobile-react-native-openfeature that support tracking hooks, then rebuild the native app.`
             );
         }
     };
@@ -170,6 +167,37 @@ function getDatadogSdk(): typeof import('@datadog/mobile-react-native') {
     // Evaluation-only imports must not resolve the native SDK, even through /rules-based.
     // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
     return require('@datadog/mobile-react-native');
+}
+
+function logCompatibilityWarning(message: string): boolean {
+    let sdk: ReturnType<typeof getDatadogSdk> | undefined;
+    try {
+        sdk = getDatadogSdk();
+    } catch {
+        // A failed lazy import also leaves the core logger unavailable.
+    }
+    try {
+        const logger = sdk?.InternalLog;
+        if (typeof logger?.log === 'function') {
+            const levels = sdk?.SdkVerbosity;
+            if (
+                !levels ||
+                logger.verbosity === undefined ||
+                logger.verbosity === levels.ERROR
+            ) {
+                return false;
+            }
+            logger.log(message, levels.WARN);
+        } else {
+            // Older core packages may not expose InternalLog.
+            // eslint-disable-next-line no-console
+            console.warn(`DATADOG: ${message}`);
+        }
+        return true;
+    } catch {
+        // Optional diagnostics must not interrupt hook creation or initialization.
+        return false;
+    }
 }
 
 function toAssignment(details: EvaluationDetails<FlagValue>) {
