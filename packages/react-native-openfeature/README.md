@@ -430,12 +430,15 @@ const configuration = await fetchPrecomputedConfiguration({
     context: { targetingKey: 'user-123', country: 'US' },
     flagSelection: { keyPatterns: ['checkout-*'] }
 });
-if (!configuration.precomputed) {
-    throw new Error(configuration.precomputedError);
+const context = getPrecomputedContext(configuration);
+if (!configuration.precomputed || !context) {
+    throw new Error(
+        configuration.precomputedError ?? 'Missing precomputed configuration or context'
+    );
 }
 const provider = new DatadogCoreProvider();
 provider.setConfiguration(configuration);
-await OpenFeature.setProviderAndWait('checkout', provider, getPrecomputedContext(configuration));
+await OpenFeature.setProviderAndWait('checkout', provider, context);
 const enabled = OpenFeature.getClient('checkout').getBooleanValue('checkout-enabled', false);
 ```
 
