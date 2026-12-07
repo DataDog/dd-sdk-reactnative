@@ -357,10 +357,10 @@ Rules-based evaluation requires `@datadog/mobile-react-native` and
 native tracking/evaluator bridge. With an older core SDK that lacks the bridge, precomputed
 configurations retain their previous behavior, but rules configurations produce a warning and
 `GENERAL` error rather than being silently ignored. With the evaluator bridge, individual flags
-recorded as malformed by `coreConfigurationFromString` report `PARSE_ERROR`; other malformed
+recorded as malformed by `coreConfigurationFromString` report `PARSE_ERROR`. Other malformed
 entries are skipped and report `FLAG_NOT_FOUND`. A snapshot with no decoded capability is rejected.
-The legacy `FlagsClient` precomputed path retains its released behavior, including replacement on
-a decode failure. Rejection retention for those failures requires the evaluator bridge.
+The legacy `FlagsClient` precomputed path retains its previous behavior, including replacement on
+a decode failure. Retaining the active configuration when these failures are rejected requires the evaluator bridge.
 
 #### Rules-based configuration
 
