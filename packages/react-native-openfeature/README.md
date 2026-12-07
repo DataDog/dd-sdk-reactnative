@@ -332,7 +332,7 @@ precomputed-only `configurationFromString` helper.
   make a precomputed-only provider enter `ERROR`. Use the same domain for registration,
   evaluations, and subsequent `OpenFeature.setContext('datadog-core', context)` calls.
 - Load configuration before registering the provider. Missing configuration causes initialization to
-  fail with `PROVIDER_NOT_READY`. Rejected initial input leaves it unconfigured. If initialization
+  fail with `PROVIDER_NOT_READY`. Rejected initial input leaves the provider unconfigured. If initialization
   fails, wait for it to finish before loading a valid configuration.
 - `setConfiguration()` returns `false` when neither capability decoded. Check its return value to
   detect rejection; a fixed warning is logged only when SDK verbosity is `WARN`, `INFO`, or `DEBUG`.
