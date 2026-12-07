@@ -348,9 +348,9 @@ Use `DatadogOfflineOpenFeatureProvider` to evaluate manually supplied precompute
 configurations with native exposure or RUM tracking. The provider does not fetch configuration;
 supply it with `setConfiguration`. For evaluation without tracking, use `DatadogCoreProvider`.
 Like `DatadogCoreProvider`, its setter returns `false` without changing configuration, tracking,
-or lifecycle state when neither capability decoded. With the evaluator bridge, this includes
-precomputed decoding rejecting the only capability. It returns `true` when installed. Check the return value to detect
-rejection; warning output requires SDK verbosity `WARN`, `INFO`, or `DEBUG`.
+or lifecycle state when neither capability could be decoded. With the evaluator bridge, this includes
+the case where precomputed decoding rejects the only capability. The setter returns `true` when installed. Check the return value to detect
+rejection. Warning output requires SDK verbosity `WARN`, `INFO`, or `DEBUG`.
 
 Rules-based evaluation requires `@datadog/mobile-react-native` and
 `@datadog/mobile-react-native-openfeature` 3.10.0 or later. Update both packages together to use the
