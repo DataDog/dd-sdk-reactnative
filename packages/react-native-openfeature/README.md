@@ -334,12 +334,12 @@ precomputed-only `configurationFromString` helper.
 - Load configuration before registering the provider. Missing configuration causes initialization to
   fail with `PROVIDER_NOT_READY`. Rejected initial input leaves the provider unconfigured. If initialization
   fails, wait for it to finish before loading a valid configuration.
-- `setConfiguration()` returns `false` when neither capability decoded. Check its return value to
-  detect rejection; a fixed warning is logged only when SDK verbosity is `WARN`, `INFO`, or `DEBUG`.
+- `setConfiguration()` returns `false` when neither capability could be decoded. Check its return value to
+  detect rejection. A fixed warning is logged only when the SDK verbosity is `WARN`, `INFO`, or `DEBUG`.
   Rejection preserves the active configuration, status, and exposure deduplication identity, and
   emits no lifecycle events. A decoded sibling remains usable when the other failed to parse.
-  It returns `true` when installed, including a valid snapshot for another context, which can
-  still emit `Error`. A usable replacement emits `ConfigurationChanged`; recovery from a
+  `setConfiguration()` returns `true` when the configuration is installed, including a valid snapshot for another context, which can
+  still emit `Error`. A usable replacement emits `ConfigurationChanged`. Recovery from a
   context or initialization error emits `Ready` first.
 
 ### Offline initialization
