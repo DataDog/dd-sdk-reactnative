@@ -331,7 +331,11 @@ project.afterEvaluate {
   def unMockTask = project.tasks.findByName("unMock")
   def outputJarDependency = project.files(outputJarPath).builtBy(unMockTask)
 
-  project.android.unitTestVariants.all { variant ->
-    variant.registerPreJavacGeneratedBytecode(outputJarDependency)
+  // The legacy variant API (unitTestVariants) is not available with the new DSL
+  // that Android Gradle Plugin 9 enables by default (android.newDsl=true).
+  if (project.android.hasProperty("unitTestVariants")) {
+    project.android.unitTestVariants.all { variant ->
+      variant.registerPreJavacGeneratedBytecode(outputJarDependency)
+    }
   }
 }
