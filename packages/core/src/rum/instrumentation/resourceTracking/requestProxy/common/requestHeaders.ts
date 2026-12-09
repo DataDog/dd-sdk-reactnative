@@ -66,7 +66,14 @@ export const processRequestHeader = ({
     }
 
     if (key === BAGGAGE_HEADER_KEY) {
-        context.baggageHeaderEntries.add(value);
+        // Split header list members before formatting. Percent-encoded
+        // commas remain part of their values.
+        value.split(',').forEach(member => {
+            const entry = member.trim();
+            if (entry) {
+                context.baggageHeaderEntries.add(entry);
+            }
+        });
         return { type: 'drop' };
     }
 

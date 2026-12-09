@@ -1,3 +1,9 @@
+/*
+ * Unless explicitly stated otherwise all files in this repository are licensed under the Apache License Version 2.0.
+ * This product includes software developed at Datadog (https://www.datadoghq.com/).
+ * Copyright 2016-Present Datadog, Inc.
+ */
+
 import { InternalLog } from '../../../../../../InternalLog';
 import { SdkVerbosity } from '../../../../../../config/types';
 import { formatBaggageHeader } from '../baggageHeaderUtils';
@@ -11,6 +17,28 @@ describe('formatBaggageHeader', () => {
 
     afterEach(() => {
         logSpy.mockRestore();
+    });
+
+    it.each([
+        ['session.id=hello world', 'session.id=hello%20world'],
+        ['user.id=Amélie😀', 'user.id=Am%C3%A9lie%F0%9F%98%80'],
+        ['account.id=test%2Caccount', 'account.id=test%2Caccount'],
+        [
+            'client=mobile;note=hello%20world',
+            'client=mobile;note=hello%20world'
+        ],
+        ['session.id=\uD800x\uDC00', 'session.id=%EF%BF%BDx%EF%BF%BD']
+    ])('encodes %s without a global Buffer', (entry, expected) => {
+        const originalBuffer = global.Buffer;
+        let result: string | null;
+        try {
+            global.Buffer = undefined as any;
+            result = formatBaggageHeader(new Set([entry]));
+        } finally {
+            global.Buffer = originalBuffer;
+        }
+
+        expect(result).toBe(expected);
     });
 
     it('should format simple key=value entries correctly', () => {

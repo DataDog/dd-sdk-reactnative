@@ -192,13 +192,12 @@ function encodeValue(raw: string): string {
         if (safeChars.has(ch)) {
             result += ch;
         } else {
-            const utf8Bytes = Buffer.from(ch, 'utf8');
-            for (const value of utf8Bytes) {
-                result += `%${value
-                    .toString(16)
-                    .toUpperCase()
-                    .padStart(2, '0')}`;
-            }
+            // Replace unpaired surrogates so encodeURIComponent cannot
+            // throw on malformed strings supplied by the app.
+            const codeUnit = ch.charCodeAt(0);
+            const isLoneSurrogate =
+                ch.length === 1 && codeUnit >= 0xd800 && codeUnit <= 0xdfff;
+            result += encodeURIComponent(isLoneSurrogate ? '\uFFFD' : ch);
         }
     }
     return result;

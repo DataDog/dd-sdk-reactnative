@@ -103,8 +103,77 @@ describe('XHRProxy baggage interoperability', () => {
                 ]);
                 expect(sentHeaders[0].has(DATADOG_BAGGAGE_HEADER)).toBe(false);
             });
+
+            it.each([
+                [
+                    'first=one;prop=yes,second=two',
+                    'first=one;prop=yes,second=two'
+                ],
+                [
+                    'user.id=test%2Cuser,second=two',
+                    'user.id=test%2Cuser,second=two'
+                ],
+                [
+                    ' first=one;prop=meta%2Cdata , , second=two ',
+                    'first=one;prop=meta%2Cdata,second=two'
+                ]
+            ])(
+                'preserves distinct baggage members in %s',
+                (value, expected) => {
+                    if (order === 'before') {
+                        installSendWrapper([['baggage', value]]);
+                    }
+                    xhrProxy.onTrackingStart(options);
+                    if (order === 'after') {
+                        installSendWrapper([['baggage', value]]);
+                    }
+
+                    const xhr = new xhrType();
+                    xhr.open('GET', 'https://example.com/resource');
+                    xhr.send();
+
+                    expect(sentHeaders[0].get(BAGGAGE_HEADER_KEY)).toBe(
+                        order === 'before'
+                            ? `session.id=test-session,${expected}`
+                            : `${expected},session.id=test-session`
+                    );
+                }
+            );
         }
     );
+
+    it('sends encoded late baggage without a global Buffer', () => {
+        installSendWrapper([['baggage', 'client=mobile;note=hello%20world']]);
+        xhrProxy.onTrackingStart(options);
+        const xhr = new xhrType();
+        xhr.open('GET', 'https://example.com/resource');
+
+        const originalBuffer = global.Buffer;
+        try {
+            global.Buffer = undefined as any;
+            xhr.send();
+        } finally {
+            global.Buffer = originalBuffer;
+        }
+
+        expect(sentHeaders).toHaveLength(1);
+        expect(sentHeaders[0].get(BAGGAGE_HEADER_KEY)).toBe(
+            'session.id=test-session,client=mobile;note=hello%20world'
+        );
+    });
+
+    it('preserves commas in SDK-generated values when merging late members', () => {
+        setCachedSessionId('test,session');
+        installSendWrapper([['baggage', 'first=one;prop=yes,second=two']]);
+        xhrProxy.onTrackingStart(options);
+        const xhr = new xhrType();
+        xhr.open('GET', 'https://example.com/resource');
+        xhr.send();
+
+        expect(sentHeaders[0].get(BAGGAGE_HEADER_KEY)).toBe(
+            'session.id=test%2Csession,first=one;prop=yes,second=two'
+        );
+    });
 
     it.each(['no first-party hosts', 'no cached session'])(
         'sends late baggage when the initial flush is empty: %s',
