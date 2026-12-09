@@ -8,14 +8,12 @@
 
 package com.datadog.reactnative.tools.unit.forge
 
-import com.datadog.tools.unit.forge.BaseConfigurator
 import fr.xgouchet.elmyr.Forge
+import fr.xgouchet.elmyr.ForgeConfigurator as ElmyrForgeConfigurator
 import fr.xgouchet.elmyr.jvm.useJvmFactories
 
-internal class ForgeConfigurator : BaseConfigurator() {
+internal class ForgeConfigurator : ElmyrForgeConfigurator {
     override fun configure(forge: Forge) {
-        super.configure(forge)
-
         forge.addFactory(TextWireframeForgeryFactory())
         forge.addFactory(WireframeClipForgeryFactory())
 

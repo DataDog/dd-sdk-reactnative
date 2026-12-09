@@ -252,6 +252,12 @@ dependencies {
   implementation "com.datadoghq:dd-sdk-android-internal:3.17.0"
   implementation "com.datadoghq:dd-sdk-android-rum-prelaunch:3.17.0"
   implementation "com.google.code.gson:gson:2.11.0"
+  testImplementation(testFixtures("com.datadoghq:dd-sdk-android-rum")) {
+    if (reactNativeMinorVersion < 76) {
+      exclude group: "androidx.metrics", module: "metrics-performance"
+    }
+  }
+  testImplementation(testFixtures("com.datadoghq:dd-sdk-android-internal"))
   testImplementation "org.junit.platform:junit-platform-launcher:1.6.2"
   testImplementation "org.junit.jupiter:junit-jupiter-api:5.6.2"
   testImplementation "org.junit.jupiter:junit-jupiter-engine:5.6.2"
@@ -282,7 +288,7 @@ unMock {
 
 tasks.withType(Test) {
   useJUnitPlatform {
-    includeEngines("spek", "junit-jupiter", "junit-vintage")
+    includeEngines("junit-jupiter")
   }
   jvmArgs(
     "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED",
