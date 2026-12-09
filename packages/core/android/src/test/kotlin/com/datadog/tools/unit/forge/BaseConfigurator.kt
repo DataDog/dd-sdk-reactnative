@@ -6,6 +6,15 @@
 
 package com.datadog.tools.unit.forge
 
+import com.datadog.android.internal.tests.elmyr.GsonJsonArrayForgeryFactory
+import com.datadog.android.internal.tests.elmyr.GsonJsonObjectForgeryFactory
+import com.datadog.android.internal.tests.elmyr.GsonJsonPrimitiveForgeryFactory
+import com.datadog.android.internal.tests.elmyr.OrgJSONArrayForgeryFactory
+import com.datadog.android.internal.tests.elmyr.OrgJSONObjectForgeryFactory
+import com.datadog.android.internal.tests.elmyr.ThrowableForgeryFactory
+import com.datadog.android.rum.utils.forge.ActionEventForgeryFactory
+import com.datadog.android.rum.utils.forge.ResourceEventForgeryFactory
+import com.datadog.android.rum.utils.forge.ResourceTimingForgeryFactory
 import fr.xgouchet.elmyr.Forge
 import fr.xgouchet.elmyr.ForgeConfigurator
 import fr.xgouchet.elmyr.jvm.useJvmFactories
@@ -23,7 +32,13 @@ open class BaseConfigurator :
         forge.addFactory(PackageInfoForgeryFactory())
         forge.addFactory(TelemetryConfigurationEventForgeryFactory())
         forge.addFactory(ResourceEventForgeryFactory())
+        forge.addFactory(ResourceTimingForgeryFactory())
         forge.addFactory(ActionEventForgeryFactory())
+        forge.addFactory(GsonJsonArrayForgeryFactory())
+        forge.addFactory(GsonJsonObjectForgeryFactory())
+        forge.addFactory(GsonJsonPrimitiveForgeryFactory())
+        forge.addFactory(OrgJSONArrayForgeryFactory())
+        forge.addFactory(OrgJSONObjectForgeryFactory())
         forge.useJvmFactories()
     }
 }
