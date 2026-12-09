@@ -106,6 +106,7 @@ describe('DatadogProvider', () => {
                     "resourceTraceSampleRate": 100,
                     "sessionSampleRate": 100,
                     "telemetrySampleRate": 20,
+                    "trackAnonymousUser": undefined,
                     "trackBackgroundEvents": false,
                     "trackErrors": true,
                     "trackFetchResources": false,
@@ -260,6 +261,76 @@ describe('DatadogProvider', () => {
                     receivedConfiguration.rumConfiguration
                         .nativeIosResourceTracking
                 ).toBe(expected);
+            }
+        );
+    });
+
+    describe('trackAnonymousUser', () => {
+        it('sends trackAnonymousUser undefined to native by default', async () => {
+            renderWithProvider();
+            await flushPromises();
+            expect(NativeModules.DdSdk.initialize).toHaveBeenCalledTimes(1);
+            const receivedConfiguration =
+                NativeModules.DdSdk.initialize.mock.calls[0][0];
+            expect(receivedConfiguration.rumConfiguration).toBeDefined();
+            expect(
+                receivedConfiguration.rumConfiguration.trackAnonymousUser
+            ).toBeUndefined();
+        });
+
+        it.each([true, false])(
+            'sends trackAnonymousUser %s to native when set',
+            async value => {
+                const configuration = getDefaultConfiguration();
+                const rumConfiguration = configuration.rumConfiguration;
+                if (rumConfiguration) {
+                    rumConfiguration.trackAnonymousUser = value;
+                }
+                renderWithProvider({ configuration });
+                await flushPromises();
+                expect(NativeModules.DdSdk.initialize).toHaveBeenCalledTimes(1);
+                const receivedConfiguration =
+                    NativeModules.DdSdk.initialize.mock.calls[0][0];
+                expect(
+                    receivedConfiguration.rumConfiguration.trackAnonymousUser
+                ).toBe(value);
+            }
+        );
+
+        it.each([undefined, true, false])(
+            'partial initialization: sends trackAnonymousUser %s to native',
+            async value => {
+                renderWithProvider({
+                    configuration: {
+                        rumConfiguration: {
+                            trackErrors: false,
+                            trackResources: false,
+                            trackInteractions: false
+                        },
+                        traceConfiguration: {},
+                        logsConfiguration: {}
+                    }
+                });
+                await flushPromises();
+                expect(NativeModules.DdSdk.initialize).not.toHaveBeenCalled();
+
+                await DatadogProvider.initialize({
+                    clientToken: 'fake-client-token',
+                    env: 'fake-env',
+                    rumConfiguration: {
+                        applicationId: 'fake-application-id',
+                        ...(value !== undefined && {
+                            trackAnonymousUser: value
+                        })
+                    }
+                });
+                await flushPromises();
+                expect(NativeModules.DdSdk.initialize).toHaveBeenCalledTimes(1);
+                const receivedConfiguration =
+                    NativeModules.DdSdk.initialize.mock.calls[0][0];
+                expect(
+                    receivedConfiguration.rumConfiguration.trackAnonymousUser
+                ).toBe(value);
             }
         );
     });

@@ -361,6 +361,10 @@
                             "description": "Percentage of tracing integrations for network calls between your app and your backend. Range `0`-`100` (default `100`).",
                             "type": "number"
                         },
+                        "trackAnonymousUser": {
+                            "description": "Enables the collection of an anonymous user ID that persists across sessions and app launches, attached to RUM events as `usr.anonymous_id`. Default: `true`",
+                            "type": "boolean"
+                        },
                         "trackBackgroundEvents": {
                             "description": "Enables tracking of RUM events when no RUM View is active.",
                             "type": "boolean"

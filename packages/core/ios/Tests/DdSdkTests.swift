@@ -1754,6 +1754,44 @@ class DdSdkTests: XCTestCase {
         XCTAssertEqual(ddConfig.trackBackgroundEvents, false)
     }
 
+    func testAnonymousUserTrackingEnabled() {
+        let rumConfiguration: RumConfiguration = makeDefaultRumConfiguration()
+        rumConfiguration.trackAnonymousUser = true
+        let configuration: DdSdkConfiguration = .mockAny(rumConfiguration: rumConfiguration)
+
+        let ddConfig = DdSdkNativeInitialization().buildRumConfiguration(
+            configuration: configuration
+        )
+
+        XCTAssertEqual(ddConfig.trackAnonymousUser, true)
+    }
+
+    func testAnonymousUserTrackingDisabled() {
+        let rumConfiguration: RumConfiguration = makeDefaultRumConfiguration()
+        rumConfiguration.trackAnonymousUser = false
+        let configuration: DdSdkConfiguration = .mockAny(rumConfiguration: rumConfiguration)
+
+        let ddConfig = DdSdkNativeInitialization().buildRumConfiguration(
+            configuration: configuration
+        )
+
+        XCTAssertEqual(ddConfig.trackAnonymousUser, false)
+    }
+
+    func testAnonymousUserTrackingUndefined() {
+        let rumConfiguration: RumConfiguration = makeDefaultRumConfiguration()
+        rumConfiguration.trackAnonymousUser = nil
+        let configuration: DdSdkConfiguration = DdSdkConfiguration.mockAny(
+            rumConfiguration: rumConfiguration)
+
+        let ddConfig = DdSdkNativeInitialization().buildRumConfiguration(
+            configuration: configuration
+        )
+
+        // nil keeps the native SDK default
+        XCTAssertEqual(ddConfig.trackAnonymousUser, true)
+    }
+
     func testConfigurationTelemetryOverride() throws {
         let core = MockDatadogCore()
         CoreRegistry.register(default: core)
@@ -2142,6 +2180,7 @@ extension NSDictionary {
         rumConfig["telemetrySampleRate"] = rumConfiguration?["telemetrySampleRate"]
         rumConfig["vitalsUpdateFrequency"] = rumConfiguration?["vitalsUpdateFrequency"]
         rumConfig["trackBackgroundEvents"] = rumConfiguration?["trackBackgroundEvents"]
+        rumConfig["trackAnonymousUser"] = rumConfiguration?["trackAnonymousUser"]
         rumConfig["nativeCrashReportEnabled"] = rumConfiguration?["nativeCrashReportEnabled"]
         rumConfig["nativeLongTaskThresholdMs"] = rumConfiguration?["nativeLongTaskThresholdMs"]
         rumConfig["nativeViewTracking"] = rumConfiguration?["nativeViewTracking"]

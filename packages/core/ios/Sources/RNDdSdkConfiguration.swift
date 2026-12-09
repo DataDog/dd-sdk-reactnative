@@ -56,6 +56,8 @@ extension NSDictionary {
             let vitalsUpdateFrequency = vitalsUpdateFrequencyString.asVitalsUpdateFrequency()
 
             let trackBackgroundEvents = rumDict["trackBackgroundEvents"] as? Bool
+            // No default on purpose: nil keeps the native SDK default
+            let trackAnonymousUser = rumDict["trackAnonymousUser"] as? Bool
             let nativeCrashReportEnabled = rumDict["nativeCrashReportEnabled"] as? Bool
             let nativeLongTaskThresholdMs = rumDict["nativeLongTaskThresholdMs"] as? Double
             let nativeViewTracking = rumDict["nativeViewTracking"] as? Bool
@@ -89,6 +91,7 @@ extension NSDictionary {
                 vitalsUpdateFrequency: vitalsUpdateFrequency,
                 trackBackgroundEvents: trackBackgroundEvents
                     ?? DefaultConfiguration.trackBackgroundEvents,
+                trackAnonymousUser: trackAnonymousUser,
                 nativeCrashReportEnabled: nativeCrashReportEnabled
                     ?? DefaultConfiguration.nativeCrashReportEnabled,
                 nativeLongTaskThresholdMs: nativeLongTaskThresholdMs
@@ -385,6 +388,8 @@ extension Dictionary where Key == String, Value == AnyObject {
                 vitalsUpdateFrequency: vitalsUpdateFrequency,
                 trackBackgroundEvents: rum["trackBackgroundEvents"] as? Bool
                     ?? DefaultConfiguration.trackBackgroundEvents,
+                // No default on purpose: nil keeps the native SDK default
+                trackAnonymousUser: rum["trackAnonymousUser"] as? Bool,
                 nativeCrashReportEnabled: nativeCrashReportEnabled
                     ?? DefaultConfiguration.nativeCrashReportEnabled,
                 nativeLongTaskThresholdMs: nativeLongTaskThresholdMs
