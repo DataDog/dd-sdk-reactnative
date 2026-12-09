@@ -70,7 +70,10 @@ Pod::Spec.new do |s|
   # The Swift bridge header imports the pod's generated Swift header. Keep it out of the pod's
   # umbrella header: the Swift sources are compiled against the umbrella, so the build would
   # depend on its own output.
-  s.private_header_files = "ios/Sources/DatadogSDKReactNativeSessionReplaySwiftBridge.h"
+  s.private_header_files = [
+    "ios/Sources/DatadogSDKReactNativeSessionReplaySwiftBridge.h",
+    "ios/Sources/DdPrivacyOverriderWrapper.h"
+  ]
 
   # A CocoaPods resource bundle would create a second target (`<pod>-DDSessionReplay`) whose
   # CONFIGURATION_BUILD_DIR is pinned, inline in the generated project, to the pod-scoped
