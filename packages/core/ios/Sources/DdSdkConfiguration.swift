@@ -15,7 +15,7 @@ import Foundation
 ///      to the native Datadog SDKs.
 ///    - clientToken: A valid Datadog client token.
 ///    - env: The application’s environment (e.g., "prod", "pre-prod", "staging").
-///    - site: The Datadog site of your organization (e.g., `US1`, `US1_FED`, `US3`, `US5`, `EU1`).
+///    - site: The Datadog site of your organization (e.g., `US1`, `US3`, `US5`, `EU1`, `AP1`, `AP2`, `UK1`, `US1_FED`, `US2_FED`).
 ///    - service: The custom service name reported for logs, traces, and RUM.
 ///    - verbosity: Verbosity level of the SDK’s internal logging (`DEBUG`, `INFO`, `WARN`, `ERROR`).
 ///    - trackingConsent: User tracking consent (`pending`, `granted`, `not_granted`).

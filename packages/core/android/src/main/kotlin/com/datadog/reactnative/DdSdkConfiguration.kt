@@ -15,7 +15,7 @@ import java.net.Proxy
  * @param additionalConfiguration Additional configuration parameters forwarded to the native Datadog SDK.
  * @param clientToken A valid Datadog client token.
  * @param env The application’s environment, for example: prod, pre-prod, staging, etc.
- * @param site The Datadog site of your organization (can be 'US', 'EU' or 'GOV', default is 'US').
+ * @param site The Datadog site of your organization (can be 'US1', 'US3', 'US5', 'EU1', 'AP1', 'AP2', 'UK1', 'US1_FED', or 'US2_FED'; default is 'US1').
  * @param service Custom service name.
  * @param verbosity Verbosity level of the SDK’s internal logging.
  * @param trackingConsent Consent, which can take one of the following values: 'pending', 'granted', 'not_granted'.

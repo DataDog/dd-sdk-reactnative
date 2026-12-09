@@ -442,6 +442,16 @@ class DdSdkTests: XCTestCase {
         XCTAssertEqual(ddConfig.site, .ap2)
     }
 
+    func testBuildConfigurationUK1Endpoint() {
+        let configuration: DdSdkConfiguration = .mockAny(site: "UK1")
+
+        let ddConfig = DdSdkNativeInitialization().buildSDKConfiguration(
+            configuration: configuration
+        )
+
+        XCTAssertEqual(ddConfig.site, .uk1)
+    }
+
     func testBuildConfigurationAdditionalConfig() {
         let configuration: DdSdkConfiguration = .mockAny(additionalConfiguration: [
             "foo": "test", "bar": 42,

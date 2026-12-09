@@ -65,7 +65,7 @@ const datadogConfiguration = new DatadogProviderConfiguration(
         traceConfiguration: {}
     }
 );
-// Optional: Select your Datadog website (one of "US1", "US3", "US5", "EU1", "AP1", "AP2", or "US1_FED"). Default is "US1".
+// Optional: Select your Datadog website (one of "US1", "US3", "US5", "EU1", "AP1", "AP2", "UK1", "US1_FED", or "US2_FED"). Default is "US1".
 datadogConfiguration.site = 'US1';
 // Optional: set the reported service name (by default, it'll use the package name / bundleIdentifier of your Android / iOS app respectively)
 datadogConfiguration.service = 'com.example.reactnative';
