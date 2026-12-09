@@ -41,10 +41,11 @@ let bridgeModules = ["DdFlags", "DdLogs", "DdRum", "DdSdk", "DdTrace"]
 
 let bridgeSources = bridgeModules.flatMap { ["\($0).m", "\($0)+TurboModule.mm"] }
 
-let bridgeHeaders = bridgeModules.map { "\($0).h" } + [
-    "DatadogSDKReactNative.h",
-    "DatadogSDKReactNativeSwiftBridge.h",
-]
+let bridgeHeaders =
+    bridgeModules.map { "\($0).h" } + [
+        "DatadogSDKReactNative.h",
+        "DatadogSDKReactNativeSwiftBridge.h",
+    ]
 
 // SwiftPM apps always use the new architecture.
 let newArchitecture: [CSetting] = [
@@ -61,7 +62,7 @@ let package = Package(
         .library(
             name: "DatadogSDKReactNative",
             targets: ["DatadogSDKReactNative", "DatadogSDKReactNativeBridge"]
-        ),
+        )
     ],
     dependencies: [
         .package(name: "ReactNative", path: "../../../../xcframeworks"),
@@ -92,7 +93,7 @@ let package = Package(
             dependencies: reactHeaders + ["DatadogSDKReactNative"],
             path: "Sources",
             sources: bridgeSources,
-            publicHeadersPath: ".",
+            publicHeadersPath: ".",  // Pending: RUM-20790 - Align SwiftPM header visibility with the CocoaPods podspecs
             cSettings: newArchitecture,
             cxxSettings: [
                 .define("RCT_NEW_ARCH_ENABLED", to: "1"),
