@@ -15,7 +15,7 @@ import java.net.Proxy
  * @param additionalConfiguration Additional configuration parameters forwarded to the native Datadog SDK.
  * @param clientToken A valid Datadog client token.
  * @param env The application’s environment, for example: prod, pre-prod, staging, etc.
- * @param site The Datadog site of your organization (can be 'US', 'EU' or 'GOV', default is 'US').
+ * @param site The Datadog site of your organization (can be 'US1', 'US3', 'US5', 'EU1', 'AP1', 'AP2', 'UK1', 'US1_FED', or 'US2_FED'; default is 'US1').
  * @param service Custom service name.
  * @param verbosity Verbosity level of the SDK’s internal logging.
  * @param trackingConsent Consent, which can take one of the following values: 'pending', 'granted', 'not_granted'.
@@ -65,6 +65,8 @@ data class DdSdkConfiguration(
  * @param initialResourceThreshold The amount of time after a view starts where a Resource should be considered when calculating Time to Network-Settled (TNS).
  * @param telemetrySampleRate The sample rate (between 0 and 100) of telemetry events.
  * @param customEndpoint Custom RUM intake endpoint used to override the default Datadog intake.
+ * @param timeseries Experimental: configuration for memory and CPU timeseries collection.
+ *   A non-null value enables timeseries collection.
  */
 data class RumConfiguration(
     val applicationId: String,
@@ -82,7 +84,23 @@ data class RumConfiguration(
     val trackNonFatalAnrs: Boolean? = null,
     val initialResourceThreshold: Double? = null,
     val telemetrySampleRate: Double? = null,
-    val customEndpoint: String? = null
+    val customEndpoint: String? = null,
+    val timeseries: TimeseriesConfiguration? = null
+)
+
+/**
+ * Experimental: the default set of timeseries types to collect (cpu and memory).
+ */
+internal val DEFAULT_TIMESERIES_COLLECT_TYPES = listOf("cpu", "memory")
+
+/**
+ * Experimental: configuration for memory and CPU timeseries collection.
+ *
+ * @param collectTypes The types of timeseries data to collect ("cpu", "memory"). Required.
+ *   Use [DEFAULT_TIMESERIES_COLLECT_TYPES] to collect the default set.
+ */
+data class TimeseriesConfiguration(
+    val collectTypes: List<String>
 )
 
 /**
@@ -157,7 +175,14 @@ internal data class JSONRumConfiguration(
     val vitalsUpdateFrequency: String? = null,
     val trackMemoryWarnings: Boolean? = null,
     val telemetrySampleRate: Double? = null,
-    val customEndpoint: String? = null
+    val customEndpoint: String? = null,
+    // Gson maps this property name to the `unstable_timeseries` JSON key.
+    @Suppress("ConstructorParameterNaming")
+    val unstable_timeseries: JSONTimeseriesConfiguration? = null
+)
+
+internal data class JSONTimeseriesConfiguration(
+    val collectTypes: List<String>? = null
 )
 
 internal data class JSONLogsConfiguration(

@@ -1,6 +1,6 @@
 {
     "name": "@datadog/mobile-react-navigation",
-    "version": "3.12.0",
+    "version": "3.13.0",
     "description": "A client-side React Native module to interact with Datadog",
     "keywords": [
         "datadog",
@@ -36,7 +36,7 @@
         "prepare": "rm -rf lib && yarn bob build"
     },
     "devDependencies": {
-        "@datadog/mobile-react-native": "^3.12.0",
+        "@datadog/mobile-react-native": "^3.13.0",
         "@react-navigation/native-v5": "npm:@react-navigation/native@5.9.8",
         "@react-navigation/native-v6": "npm:@react-navigation/native@6.1.2",
         "@react-navigation/stack-v5": "npm:@react-navigation/stack@5.14.2",
@@ -49,7 +49,7 @@
     "peerDependencies": {
         "@datadog/mobile-react-native": "^3.0.0",
         "react": ">=16.13.1",
-        "react-native": ">=0.63.4 <1.0"
+        "react-native": ">=0.75.0 <1.0"
     },
     "jest": {
         "preset": "react-native",
