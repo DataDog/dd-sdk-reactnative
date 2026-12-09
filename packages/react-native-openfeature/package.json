@@ -1,6 +1,6 @@
 {
     "name": "@datadog/mobile-react-native-openfeature",
-    "version": "3.12.0",
+    "version": "3.13.0",
     "description": "A client-side React Native module to provide OpenFeature integration with Datadog Feature Flags",
     "keywords": [
         "datadog",
@@ -42,7 +42,7 @@
         "@datadog/flagging-core": "3.1.1"
     },
     "devDependencies": {
-        "@datadog/mobile-react-native": "^3.12.0",
+        "@datadog/mobile-react-native": "^3.13.0",
         "@openfeature/core": "^1.9.2",
         "@openfeature/web-sdk": "^1.8.0",
         "@testing-library/react-native": "7.0.2",
@@ -53,7 +53,7 @@
         "@datadog/mobile-react-native": "^3.1.0",
         "@openfeature/web-sdk": "^1.8.0",
         "react": ">=16.13.1",
-        "react-native": ">=0.63.4 <1.0"
+        "react-native": ">=0.75.0 <1.0"
     },
     "jest": {
         "preset": "react-native",
