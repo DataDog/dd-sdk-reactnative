@@ -542,6 +542,8 @@ extension NSString? {
             return .ap1
         case "ap2":
             return .ap2
+        case "uk1":
+            return .uk1
         default:
             return .us1
         }

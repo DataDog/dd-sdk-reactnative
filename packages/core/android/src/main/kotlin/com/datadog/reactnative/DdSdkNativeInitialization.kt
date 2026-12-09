@@ -376,6 +376,7 @@ class DdSdkNativeInitialization internal constructor(
             "us2_fed" -> DatadogSite.US2_FED
             "ap1" -> DatadogSite.AP1
             "ap2" -> DatadogSite.AP2
+            "uk1" -> DatadogSite.UK1
             else -> DatadogSite.US1
         }
     }
