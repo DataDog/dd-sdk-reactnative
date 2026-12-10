@@ -97,6 +97,12 @@ public class DdFlagsImplementation: NSObject {
                 case .initializationTimedOut:
                     errorCode = "INITIALIZATION_TIMED_OUT"
                     errorMessage = "The flags client '\(clientName)' timed out while initializing."
+                case .invalidContext:
+                    errorCode = "INVALID_CONTEXT"
+                    errorMessage = "The evaluation context for flags client '\(clientName)' is invalid."
+                case .assignmentAuthorizationFailed:
+                    errorCode = "ASSIGNMENT_AUTHORIZATION_FAILED"
+                    errorMessage = "The flags service rejected subject authorization for client '\(clientName)'."
                 }
                 reject(errorCode, errorMessage, error as NSError)
             }
@@ -136,6 +142,28 @@ public class DdFlagsImplementation: NSObject {
 
         client.sendFlagExposure(key: key, assignment: assignment, context: evaluationContext)
 
+        resolve(nil)
+    }
+
+    @objc
+    public func trackProtectedEvaluation(_ clientName: String, key: String, rawFlag: NSDictionary?, targetingKey: String, attributes: NSDictionary, errorCode: String?, observeFullEvaluationData: Bool, telemetryTargetingKey: String?, resolve: @escaping RCTPromiseResolve, reject: @escaping RCTPromiseReject) {
+        guard let client = getClient(name: clientName) as? FlagsClientInternal else {
+            reject("CLIENT_NOT_INITIALIZED", "Flags client '\(clientName)' is not properly initialized.", nil)
+            return
+        }
+        let assignment = rawFlag?.asTrackingAssignment()
+        guard rawFlag == nil || assignment != nil else {
+            reject("INVALID_FLAG_ASSIGNMENT", "Failed to parse tracking metadata from the provided raw flag data.", nil)
+            return
+        }
+        client.sendFlagEvaluationEvent(
+            key: key,
+            assignment: assignment,
+            context: buildEvaluationContext(targetingKey: targetingKey, attributes: attributes),
+            telemetryTargetingKey: telemetryTargetingKey,
+            observeFullEvaluationData: observeFullEvaluationData,
+            errorCode: errorCode
+        )
         resolve(nil)
     }
 

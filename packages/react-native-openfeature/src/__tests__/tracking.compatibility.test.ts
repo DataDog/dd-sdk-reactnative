@@ -13,6 +13,7 @@ import { SdkVerbosity } from '../../../core/src/config/types/SdkVerbosity';
 import { DatadogCoreProvider } from '../rules-based';
 import {
     createDatadogExposureLoggingHook,
+    createDatadogEvaluationLoggingHook,
     createDatadogRumTrackingHook
 } from '../tracking';
 
@@ -25,6 +26,7 @@ jest.mock('@datadog/mobile-react-native', () => ({ __esModule: true }));
 
 const trackingFactories = [
     [createDatadogExposureLoggingHook, '__ddTrackFlagExposure'],
+    [createDatadogEvaluationLoggingHook, '__ddTrackFlagEvaluationEvent'],
     [createDatadogRumTrackingHook, '__ddTrackFlagRumEvaluation']
 ] as const;
 
@@ -42,6 +44,7 @@ describe.each(['android', 'ios'] as const)(
             await OpenFeature.clearContext();
             jest.restoreAllMocks();
             Reflect.deleteProperty(DatadogSdk, '__ddTrackFlagExposure');
+            Reflect.deleteProperty(DatadogSdk, '__ddTrackFlagEvaluationEvent');
             Reflect.deleteProperty(DatadogSdk, '__ddTrackFlagRumEvaluation');
             Reflect.deleteProperty(DatadogSdk, 'InternalLog');
             Reflect.deleteProperty(DatadogSdk, 'SdkVerbosity');
