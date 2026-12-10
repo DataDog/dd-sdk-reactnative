@@ -91,6 +91,14 @@ yarn android
 yarn ios
 ```
 
+### Vega example
+
+The [`example-vega`](example-vega/README.md) workspace is a TV application for
+developing the Vega SDK. Its README covers credentials, the Vega build tools,
+feature screens and app-specific checks. Build the SDK packages with `yarn prepare`
+before running it. Its React Native 0.72 dependencies are isolated from the other
+examples.
+
 ## Releasing
 
 To bump your SDK version, run the following command, where `x.y.z` is the new version you want to set:

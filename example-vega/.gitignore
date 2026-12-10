@@ -1,0 +1,15 @@
+src/ddCredentials.ts
+node_modules/
+build/
+dist/
+tarballs/
+buildinfo.json
+CMakeUserPresets.json
+*.tgz
+*.vpkg
+*.bundle
+*.map
+*.so
+*.so.debug
+.watchman-cookie-*
+.local-artifacts/

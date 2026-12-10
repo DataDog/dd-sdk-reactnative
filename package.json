@@ -20,7 +20,9 @@
       "packages/*",
       "example",
       "example-new-architecture",
-      "benchmarks"
+      "benchmarks",
+      "example-vega",
+      "example-vega/native-modules/*"
     ]
   },
   "scripts": {
