@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/DataDog/dd-sdk-ios.git",
       "state" : {
-        "revision" : "36ca2cfdf8e02a2753fd66f6dbdd2a065a84e412",
-        "version" : "3.21.0"
+        "branch" : "gonzalezreal/PANA-10563/custom-view-semantics",
+        "revision" : "07fb8a0d23ed3c7b813a01f7ae09ad5e3dec02ac"
       }
     },
     {

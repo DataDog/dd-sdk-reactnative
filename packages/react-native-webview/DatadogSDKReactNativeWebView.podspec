@@ -96,7 +96,7 @@ Pod::Spec.new do |s|
   # ("Undefined symbols ... DatadogInternal.CoreRegistry...") unless we link it explicitly too.
   spm_dependency(s,
     url: datadog_ios_spm_url,
-    requirement: { kind: 'exactVersion', version: datadog_ios_version },
+    requirement: { kind: 'branch', branch: 'gonzalezreal/PANA-10563/custom-view-semantics' },
     products: ['DatadogWebViewTracking']
   )
 

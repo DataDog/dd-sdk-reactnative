@@ -37,7 +37,7 @@ end
 #     - DatadogInternalTesting.podspec
 datadog_ios_version = '3.21.0'
 datadog_ios_spm_url = 'https://github.com/DataDog/dd-sdk-ios.git'
-datadog_ios_requirement = { kind: 'exactVersion', version: datadog_ios_version }
+datadog_ios_requirement = { kind: 'branch', branch: 'gonzalezreal/PANA-10563/custom-view-semantics' }
 
 # The native iOS SDK is resolved through Swift Package Manager, using React Native's
 # `spm_dependency` podspec helper. This requires React Native >= 0.75. Pods can be linked statically
