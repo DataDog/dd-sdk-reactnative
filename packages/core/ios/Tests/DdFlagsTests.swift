@@ -197,6 +197,41 @@ class DdFlagsTests: XCTestCase {
         waitForExpectations(timeout: 1.0, handler: nil)
     }
 
+    func testLegacyLoggingMetadataDoesNotChangeExposurePayload() throws {
+        let scope = FlagsExposureScope()
+        core.exposureScope = scope
+        Flags.enable(with: .init(trackEvaluations: false, rumIntegrationEnabled: false), in: core)
+
+        for (index, value) in ([true, 7, 3.14] as [Any]).enumerated() {
+            for (kind, extraLogging) in [
+                ("plaintext", ["campaign": "checkout", "cohort": 7] as [String: Any]),
+                ("encoded", [:] as [String: Any])
+            ] {
+                let rawFlag: NSDictionary = [
+                    "allocationKey": "allocation", "variationKey": "on",
+                    "reason": "TARGETING_MATCH", "doLog": true,
+                    "value": value, "serialId": "42", "extraLogging": extraLogging
+                ]
+                // Each client has its own exposure cache, so both payloads reach the writer.
+                implementation.trackEvaluation("\(kind)-\(index)", key: "flag", rawFlag: rawFlag, targetingKey: "user-1", attributes: ["country": "US"], resolve: { _ in }, reject: { _, _, _ in
+                    XCTFail("Should resolve")
+                })
+            }
+        }
+
+        XCTAssertEqual(scope.events.count, 6)
+        let expected: NSDictionary = [
+            "allocation": ["key": "allocation"], "flag": ["key": "flag"],
+            "variant": ["key": "on"], "serial_id": 42,
+            "subject": ["id": "user-1", "attributes": ["country": "US"]]
+        ]
+        for event in scope.events {
+            var json = try XCTUnwrap(JSONSerialization.jsonObject(with: event) as? [String: Any])
+            XCTAssertNotNil(json.removeValue(forKey: "timestamp") as? NSNumber)
+            XCTAssertEqual(json as NSDictionary, expected)
+        }
+    }
+
     func testTrackExposureIsIndependentAndPreservesSerialID() {
         let client = MockFlagsClient()
         implementation.clientProviders["tracking"] = { client }
@@ -583,6 +618,7 @@ class DdFlagsTests: XCTestCase {
 
 private class FlagsTestCore: DatadogCoreProtocol {
     var remoteConfiguration: RemoteConfiguration? { nil }
+    var exposureScope: (any FeatureScope)?
 
     private var features: [String: DatadogFeature] = [:]
 
@@ -595,12 +631,55 @@ private class FlagsTestCore: DatadogCoreProtocol {
     }
 
     func scope<T>(for featureType: T.Type) -> any FeatureScope where T : DatadogFeature {
-        return NOPFeatureScope()
+        return exposureScope ?? NOPFeatureScope()
     }
 
     func send(message: FeatureMessage, else fallback: @escaping () -> Void) {}
     func set<Context>(context: @escaping () -> Context?) where Context: AdditionalContext {}
     func mostRecentModifiedFileAt(before: Date) throws -> Date? { return nil }
+}
+
+private final class FlagsExposureScope: FeatureScope, Writer, @unchecked Sendable {
+    var events: [Data] = []
+    var dataStore: DataStore { NOPDataStore() }
+    var telemetry: Telemetry { NOPTelemetry() }
+
+    func eventWriteContext(bypassConsent: Bool, _ block: @escaping (DatadogContext, Writer) -> Void) {
+        block(makeContext(), self)
+    }
+
+    func context(_ block: @escaping (DatadogContext) -> Void) {
+        block(makeContext())
+    }
+
+    func write<T: Encodable, M: Encodable>(value: T, metadata: M?, completion: @escaping CompletionHandler) {
+        do {
+            events.append(try JSONEncoder().encode(value))
+        } catch {
+            XCTFail("Failed to encode exposure: \(error)")
+        }
+        completion()
+    }
+
+    func send(message: FeatureMessage, else fallback: @escaping () -> Void) {}
+    func set<Context>(context: @escaping () -> Context?) where Context: AdditionalContext {}
+    func set(anonymousId: String?) {}
+
+    private func makeContext() -> DatadogContext {
+        let date = Date(timeIntervalSince1970: 0)
+        return DatadogContext(
+            site: .us1, clientToken: "", service: "test", env: "test", version: "1",
+            buildNumber: "1", buildId: nil, variant: nil, source: "react-native",
+            sdkVersion: "1", ciAppOrigin: nil, applicationName: "test",
+            applicationBundleIdentifier: "com.example.test", applicationBundleType: .iOSApp,
+            sdkInitDate: date, device: DeviceInfo(processInfo: .processInfo),
+            os: .init(name: "iOS", version: "18.0", versionMajor: "18"),
+            localeInfo: .init(), trackingConsent: .granted,
+            launchInfo: .init(launchReason: .userLaunch, processLaunchDate: date, runtimeLoadDate: nil,
+                              runtimePreMainDate: nil, raw: .init(taskPolicyRole: "", isPrewarmed: false)),
+            applicationStateHistory: .init(initialState: .active, date: date)
+        )
+    }
 }
 
 private class MockFlagsClient: FlagsClientProtocol, FlagsClientInternal {
