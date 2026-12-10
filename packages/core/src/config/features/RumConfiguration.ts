@@ -35,6 +35,7 @@ const DEFAULTS = {
     resourceTraceSampleRate: 100.0,
     sessionSampleRate: 100.0,
     telemetrySampleRate: 20.0,
+    trackAnonymousUser: undefined,
     trackBackgroundEvents: false,
     trackErrors: false,
     trackFetchResources: false,
@@ -117,6 +118,9 @@ export class RumConfiguration implements RumConfigurationType {
 
     // Telemetry Sample Rate
     public telemetrySampleRate: number = DEFAULTS.telemetrySampleRate;
+
+    // Track Anonymous User enabled; undefined keeps the native SDK default
+    public trackAnonymousUser?: boolean = DEFAULTS.trackAnonymousUser;
 
     // Track Background Events Enabled
     public trackBackgroundEvents: boolean = DEFAULTS.trackBackgroundEvents;
