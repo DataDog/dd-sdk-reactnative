@@ -28,10 +28,10 @@ const TOKEN_REGEX = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 let baggageHeaderSafeChars: Set<string> | undefined;
 
 /**
- * Transform a Set of baggage entries (strings like "key=value;prop1=foo;prop2")
+ * Transform baggage entries (strings like "key=value;prop1=foo;prop2")
  * into a compliant baggage header value per W3C Baggage spec.
  */
-export function formatBaggageHeader(entries: Set<string>): string | null {
+export function formatBaggageHeader(entries: Iterable<string>): string | null {
     const formattedParts: string[] = [];
 
     for (const rawEntry of entries) {
@@ -180,7 +180,7 @@ function isDatadogPropertyKey(key: string): boolean {
 }
 
 /**
- * Percent-encode all characters outside baggage-octet range.
+ * Percent-encode literal percent signs and characters outside baggage-octet.
  * @param raw The raw baggage value.
  * @returns the encoded baggage value.
  */
@@ -189,16 +189,15 @@ function encodeValue(raw: string): string {
     const safeChars = getBaggageHeaderSafeChars();
     let result = '';
     for (const ch of Array.from(decoded)) {
-        if (safeChars.has(ch)) {
+        if (safeChars.has(ch) && ch !== '%') {
             result += ch;
         } else {
-            const utf8Bytes = Buffer.from(ch, 'utf8');
-            for (const value of utf8Bytes) {
-                result += `%${value
-                    .toString(16)
-                    .toUpperCase()
-                    .padStart(2, '0')}`;
-            }
+            // Replace unpaired surrogates so encodeURIComponent cannot
+            // throw on malformed strings supplied by the app.
+            const codeUnit = ch.charCodeAt(0);
+            const isLoneSurrogate =
+                ch.length === 1 && codeUnit >= 0xd800 && codeUnit <= 0xdfff;
+            result += encodeURIComponent(isLoneSurrogate ? '\uFFFD' : ch);
         }
     }
     return result;
