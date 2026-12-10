@@ -110,6 +110,11 @@ Package Manager. You can also call `DdSdk.initFromNative()` from Swift, the call
 Objective-C setup uses. With Swift Package Manager, `DdSdk` is in the `DatadogSDKReactNativeBridge`
 module, so import that module to use it.
 
+Native initialization reads its configuration from a `datadog-configuration.json` file. Add the
+file to the app target's **Copy Bundle Resources** build phase; without it,
+`initializeFromNative()` skips initialization. For the file format, see
+[Initialize your native SDK before React Native starts](https://docs.datadoghq.com/real_user_monitoring/guide/initialize-your-native-sdk-before-react-native-starts).
+
 ## WebView tracking
 
 `@datadog/mobile-react-native-webview` ships a `Package.swift`, but it depends on
