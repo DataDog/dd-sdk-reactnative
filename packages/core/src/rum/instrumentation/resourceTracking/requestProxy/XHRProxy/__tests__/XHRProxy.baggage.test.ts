@@ -114,6 +114,22 @@ describe('XHRProxy baggage interoperability', () => {
                     'user.id=test%2Cuser,second=two'
                 ],
                 [
+                    'client=mobile,user.id=100%25',
+                    'client=mobile,user.id=100%25'
+                ],
+                [
+                    'app=value,user.id=literal%2520value',
+                    'app=value,user.id=literal%2520value'
+                ],
+                [
+                    'client=mobile;note=100%25,second=two',
+                    'client=mobile;note=100%25,second=two'
+                ],
+                [
+                    'tenant=old,tenant=new,tenant=old',
+                    'tenant=old,tenant=new,tenant=old'
+                ],
+                [
                     ' first=one;prop=meta%2Cdata , , second=two ',
                     'first=one;prop=meta%2Cdata,second=two'
                 ]
@@ -139,6 +155,33 @@ describe('XHRProxy baggage interoperability', () => {
                     );
                 }
             );
+
+            it('preserves member order across repeated header writes', () => {
+                const headers: [string, string][] = [
+                    ['BaGgAgE', 'tenant=old'],
+                    ['baggage', 'tenant=new'],
+                    ['BAGGAGE', 'tenant=old']
+                ];
+                if (order === 'before') {
+                    installSendWrapper(headers);
+                }
+                xhrProxy.onTrackingStart(options);
+                if (order === 'after') {
+                    installSendWrapper(headers);
+                }
+
+                const xhr = new xhrType();
+                xhr.open('GET', 'https://example.com/resource');
+                xhr.setRequestHeader('baggage', 'app=value');
+                xhr.setRequestHeader('BAGGAGE', 'app=value');
+                xhr.send();
+
+                expect(sentHeaders[0].get(BAGGAGE_HEADER_KEY)).toBe(
+                    order === 'before'
+                        ? 'app=value,app=value,session.id=test-session,tenant=old,tenant=new,tenant=old'
+                        : 'app=value,app=value,tenant=old,tenant=new,tenant=old,session.id=test-session'
+                );
+            });
         }
     );
 
@@ -211,7 +254,7 @@ describe('XHRProxy baggage interoperability', () => {
         xhr.send();
 
         expect(sentHeaders[0].get(BAGGAGE_HEADER_KEY)).toBe(
-            'app=value,session.id=test-session,first=one,second=two;prop=yes'
+            'app=value,session.id=test-session,first=one,second=two;prop=yes,first=one'
         );
         expect(sentHeaders[0].has('BaGgAgE')).toBe(false);
         expect(sentHeaders[0].has('BAGGAGE')).toBe(false);
@@ -228,6 +271,23 @@ describe('XHRProxy baggage interoperability', () => {
         expect(() => xhr.send()).not.toThrow();
         expect(sentHeaders).toHaveLength(1);
         expect(sentHeaders[0].has(BAGGAGE_HEADER_KEY)).toBe(false);
+    });
+
+    it('preserves identical late header writes and their repeated members', () => {
+        const baggage = 'tenant=old,tenant=new,tenant=old';
+        installSendWrapper([
+            ['baggage', baggage],
+            ['BAGGAGE', baggage]
+        ]);
+        xhrProxy.onTrackingStart(options);
+
+        const xhr = new xhrType();
+        xhr.open('GET', 'https://example.com/resource');
+        xhr.send();
+
+        expect(sentHeaders[0].get(BAGGAGE_HEADER_KEY)).toBe(
+            `session.id=test-session,${baggage},${baggage}`
+        );
     });
 
     it('resets baggage buffering and entries when an XHR is reopened', () => {

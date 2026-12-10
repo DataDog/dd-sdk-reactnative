@@ -113,8 +113,12 @@ const createProxy = ({
 describe('FetchProxy', () => {
     it.each([
         'first=one;prop=yes,second=two',
-        'user.id=test%2Cuser,second=two'
-    ])('preserves separate baggage members in %s', async baggage => {
+        'user.id=test%2Cuser,second=two',
+        'client=mobile,user.id=100%25',
+        'app=value,user.id=literal%2520value',
+        'client=mobile;note=100%25,second=two',
+        'tenant=old,tenant=new,tenant=old'
+    ])('preserves baggage members in %s', async baggage => {
         const originalFetch = jest
             .fn()
             .mockResolvedValue(createResponse()) as jest.MockedFunction<

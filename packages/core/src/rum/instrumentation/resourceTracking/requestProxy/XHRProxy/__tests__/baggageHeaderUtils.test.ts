@@ -23,6 +23,10 @@ describe('formatBaggageHeader', () => {
         ['session.id=hello world', 'session.id=hello%20world'],
         ['user.id=Amélie😀', 'user.id=Am%C3%A9lie%F0%9F%98%80'],
         ['account.id=test%2Caccount', 'account.id=test%2Caccount'],
+        ['user.id=100%25', 'user.id=100%25'],
+        ['user.id=literal%2520value', 'user.id=literal%2520value'],
+        ['user.id=100%', 'user.id=100%25'],
+        ['client=mobile;note=100%25', 'client=mobile;note=100%25'],
         [
             'client=mobile;note=hello%20world',
             'client=mobile;note=hello%20world'
@@ -206,7 +210,7 @@ describe('formatBaggageHeader', () => {
         const result = formatBaggageHeader(entries);
 
         expect(result).toBe(
-            'user=hello%20world test,session.id=example%20session%20id,user.id=example%user%20id,account.id=example%20account%20id'
+            'user=hello%20world test,session.id=example%20session%20id,user.id=example%25user%20id,account.id=example%20account%20id'
         );
 
         expect(logSpy).toHaveBeenCalledWith(

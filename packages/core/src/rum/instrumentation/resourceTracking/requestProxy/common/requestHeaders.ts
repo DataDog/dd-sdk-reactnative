@@ -66,12 +66,12 @@ export const processRequestHeader = ({
     }
 
     if (key === BAGGAGE_HEADER_KEY) {
-        // Split header list members before formatting. Percent-encoded
-        // commas remain part of their values.
+        // Preserve member order and repetitions across all header writes.
+        // Percent-encoded commas remain part of their values.
         value.split(',').forEach(member => {
             const entry = member.trim();
             if (entry) {
-                context.baggageHeaderEntries.add(entry);
+                context.baggageHeaderEntries.push(entry);
             }
         });
         return { type: 'drop' };
@@ -87,7 +87,9 @@ export const getInstrumentationHeaders = (
     getTracingHeadersFromAttributes(context.tracingAttributes).forEach(
         ({ header, value }) => {
             if (header.toLowerCase() === BAGGAGE_HEADER_KEY) {
-                context.baggageHeaderEntries.add(value);
+                if (!context.baggageHeaderEntries.includes(value)) {
+                    context.baggageHeaderEntries.push(value);
+                }
             } else {
                 headers.push({ header, value });
             }
