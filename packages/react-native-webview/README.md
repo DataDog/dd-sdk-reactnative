@@ -49,6 +49,8 @@ Follow these steps if your app uses React Native's Swift Package Manager integra
 
    - Set `platforms` to `[.iOS("15.1")]`. The scaffolder sets `platforms` to your app's deployment target. If that target is higher than iOS 15.1, `@datadog/mobile-react-native-webview` fails to resolve.
 
+   - Delete the line `// AUTO-SCAFFOLDED by react-native spm scaffold — safe to edit & commit via patch-package.` at the top of the file. While that line is there, `npx react-native spm add` and `npx react-native spm update` reset `platforms` to your app's deployment target. Without it, React Native leaves the file as you edited it. To regenerate the file later, for example after upgrading React Native, delete it and run `npx react-native spm scaffold` again.
+
 3. Save your changes as a patch, for example with `npx patch-package react-native-webview`. The generated file is in `node_modules`, so the next package install deletes it. `patch-package` only reapplies patches if your app runs it in a `postinstall` script: see the [patch-package setup instructions](https://github.com/ds300/patch-package#set-up).
 
 This setup was tested with `react-native-webview` 14.0.1.
