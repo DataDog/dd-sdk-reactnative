@@ -1903,7 +1903,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   boost: 1dca942403ed9342f98334bf4c3621f011aa7946
-  DatadogSDKReactNative: dad37617daff06a249aafa37384b380110ea3143
+  DatadogSDKReactNative: bfff843c33e141346ad35f8c654446cee29ea570
   DatadogSDKReactNativeSessionReplay: 2639961ef5be8f0b2f0afe82e67d10cd3824b249
   DatadogSDKReactNativeWebView: a22c1baf2a0b4fcd37c773aab5d6167f6698a2d1
   DoubleConversion: f16ae600a246532c4020132d54af21d0ddb2a385

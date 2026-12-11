@@ -97,6 +97,9 @@ public class DdFlagsImplementation: NSObject {
                 case .initializationTimedOut:
                     errorCode = "INITIALIZATION_TIMED_OUT"
                     errorMessage = "The flags client '\(clientName)' timed out while initializing."
+                default: // Temporary, remove with the dd-sdk-ios branch pin: dd-sdk-ios develop adds FlagsError cases.
+                    errorCode = "UNKNOWN"
+                    errorMessage = "\(error)"
                 }
                 reject(errorCode, errorMessage, error as NSError)
             }

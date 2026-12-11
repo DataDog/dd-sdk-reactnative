@@ -99,6 +99,22 @@ public class DdSessionReplayImplementation: NSObject {
 
         if #available(iOS 13.0, tvOS 13.0, *), enableCompositionTreeRecording {
             sessionReplayConfiguration.featureFlags[.compositionTreeRecording] = true
+
+            sessionReplayConfiguration.setCustomTextViewClasses(
+                ["RCTParagraphTextView", "RCTParagraphComponentView", "RCTTextView"].compactMap(NSClassFromString)
+            )
+
+            if let svgViewClass = NSClassFromString("RNSVGSvgView") {
+                sessionReplayConfiguration.setCustomImageSemantics { view in
+                    guard view.isKind(of: svgViewClass) else {
+                        return nil
+                    }
+                    // react-native-svg draws the SVG and any images it embeds into a single layer,
+                    // so they can't be classified separately. The SVG counts as bundled, even when
+                    // it embeds a remote image.
+                    return .init(hasContent: view.layer.contents != nil, isBundled: true)
+                }
+            }
         } else {
             sessionReplayConfiguration.setAdditionalNodeRecorders(additionalNodeRecordersProvider())
         }

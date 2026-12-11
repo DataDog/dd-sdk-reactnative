@@ -43,7 +43,7 @@ Pod::Spec.new do |s|
   # dependency. Our sources import both DatadogCore and DatadogInternal.
   spm_dependency(s,
     url: datadog_ios_spm_url,
-    requirement: { kind: 'exactVersion', version: datadog_ios_version },
+    requirement: { kind: 'branch', branch: 'gonzalezreal/PANA-10563/custom-view-semantics' },
     products: ['DatadogCore']
   )
 
