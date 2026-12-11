@@ -251,6 +251,10 @@ class DdSdkNativeInitialization internal constructor(
             configBuilder.trackNonFatalAnrs(it)
         }
 
+        configuration.rumConfiguration?.trackAnonymousUser?.let {
+            configBuilder.trackAnonymousUser(it)
+        }
+
         configuration.rumConfiguration?.initialResourceThreshold?.let {
             val milliseconds = (it * MILLISECONDS_IN_SECOND).toLong()
             configBuilder.setInitialResourceIdentifier(TimeBasedInitialResourceIdentifier(milliseconds))

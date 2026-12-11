@@ -92,22 +92,22 @@ public class DdSdkNativeInitialization: NSObject {
     }
 
     func enableFeatures(sdkConfiguration: DdSdkConfiguration) {
-        
-        if (sdkConfiguration.rumConfiguration != nil) {
+
+        if sdkConfiguration.rumConfiguration != nil {
             let rumConfig = buildRumConfiguration(configuration: sdkConfiguration)
             RUM.enable(with: rumConfig)
-            
+
             if sdkConfiguration.rumConfiguration?.nativeCrashReportEnabled ?? false {
                 CrashReporting.enable()
             }
         }
 
-        if (sdkConfiguration.logsConfiguration != nil) {
+        if sdkConfiguration.logsConfiguration != nil {
             let logsConfig = buildLogsConfiguration(configuration: sdkConfiguration)
             Logs.enable(with: logsConfig)
         }
 
-        if (sdkConfiguration.traceConfiguration != nil) {
+        if sdkConfiguration.traceConfiguration != nil {
             let traceConfig = buildTraceConfiguration(configuration: sdkConfiguration)
             Trace.enable(with: traceConfig)
         }
@@ -154,7 +154,8 @@ public class DdSdkNativeInitialization: NSObject {
         }
 
         var longTaskThreshold: TimeInterval? = nil
-        if let threshold = configuration.rumConfiguration?.nativeLongTaskThresholdMs, threshold != 0 {
+        if let threshold = configuration.rumConfiguration?.nativeLongTaskThresholdMs, threshold != 0
+        {
             longTaskThreshold = threshold / 1_000
         }
 
@@ -173,7 +174,8 @@ public class DdSdkNativeInitialization: NSObject {
         // - true: tracking always enabled (trace headers only if `firstPartyHosts` is non-nil).
         // - false: tracking disabled.
         // `nativeIosResourceTrackingDisallowList` is applied only when tracking is enabled; it never enables it.
-        var firstPartyHostsTracing: RUM.Configuration.URLSessionTracking.FirstPartyHostsTracing? = nil
+        var firstPartyHostsTracing: RUM.Configuration.URLSessionTracking.FirstPartyHostsTracing? =
+            nil
         if let firstPartyHosts = rumConfig.firstPartyHosts {
             firstPartyHostsTracing = .traceWithHeaders(
                 hostsWithHeaders: firstPartyHosts,
@@ -182,14 +184,16 @@ public class DdSdkNativeInitialization: NSObject {
                         ?? DefaultConfiguration.resourceTraceSampleRate)
             )
         }
-        let shouldTrackURLSession = rumConfig.nativeIosResourceTracking ?? (rumConfig.firstPartyHosts != nil)
+        let shouldTrackURLSession =
+            rumConfig.nativeIosResourceTracking ?? (rumConfig.firstPartyHosts != nil)
 
         var urlSessionTracking: RUM.Configuration.URLSessionTracking? = nil
         if shouldTrackURLSession {
             urlSessionTracking = RUM.Configuration.URLSessionTracking(
                 firstPartyHostsTracing: firstPartyHostsTracing,
                 resourceAttributesProvider: { request, _, _, _ in
-                    let trackedBy = request.value(forHTTPHeaderField: InternalConfigurationAttributes.trackedByHeaderKey)
+                    let trackedBy = request.value(
+                        forHTTPHeaderField: InternalConfigurationAttributes.trackedByHeaderKey)
                     if trackedBy == InternalConfigurationAttributes.trackedByHeaderValue {
                         return [InternalConfigurationAttributes.dropResource: true]
                     }
@@ -257,6 +261,10 @@ public class DdSdkNativeInitialization: NSObject {
                 rumConfig.telemetrySampleRate ?? DefaultConfiguration.telemetrySampleRate)
         )
 
+        if let trackAnonymousUser = rumConfig.trackAnonymousUser {
+            configuration.trackAnonymousUser = trackAnonymousUser
+        }
+
         if rumConfig.enableTimeseries ?? false {
             if let timeseriesCollectTypes = rumConfig.timeseriesCollectTypes {
                 let collectTypes: Set<RUM.Configuration.TimeseriesType> = Set(
@@ -284,7 +292,7 @@ public class DdSdkNativeInitialization: NSObject {
         guard let logsConfig = configuration.logsConfiguration else {
             preconditionFailure("buildLogsConfiguration called without logsConfiguration")
         }
-        
+
         var customLogsEndpointURL: URL? = nil
         if let customLogsEndpoint = logsConfig.customEndpoint as? NSString {
             if customLogsEndpoint != "" {
@@ -299,7 +307,7 @@ public class DdSdkNativeInitialization: NSObject {
         guard let traceConfig = configuration.traceConfiguration else {
             preconditionFailure("buildTraceConfiguration called without traceConfiguration")
         }
-        
+
         var customTraceEndpointURL: URL? = nil
         if let customTraceEndpoint = traceConfig.customEndpoint as? NSString {
             if customTraceEndpoint != "" {

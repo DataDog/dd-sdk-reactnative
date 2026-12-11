@@ -62,6 +62,7 @@ fun DdSdkConfiguration.toReadableJavaOnlyMap(): ReadableMap {
         rum?.nativeViewTracking?.let { rumMap["nativeViewTracking"] = it }
         rum?.nativeInteractionTracking?.let { rumMap["nativeInteractionTracking"] = it }
         rum?.trackNonFatalAnrs?.let { rumMap["trackNonFatalAnrs"] = it }
+        rum?.trackAnonymousUser?.let { rumMap["trackAnonymousUser"] = it }
         rum?.firstPartyHosts?.let {
             rumMap["firstPartyHosts"] = it.toFirstPartyHostsReadableArray()
         }
