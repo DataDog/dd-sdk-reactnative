@@ -35,6 +35,7 @@ end
 #     - DatadogSDKReactNativeSessionReplay.podspec
 #     - DatadogSDKReactNativeWebView.podspec
 #     - DatadogInternalTesting.podspec
+#     - ios/Package.swift (Swift Package Manager)
 datadog_ios_version = '3.21.0'
 datadog_ios_spm_url = 'https://github.com/DataDog/dd-sdk-ios.git'
 datadog_ios_requirement = { kind: 'exactVersion', version: datadog_ios_version }
@@ -348,6 +349,10 @@ Pod::Spec.new do |s|
 
 
   s.source_files = "ios/Sources/*.{h,m,mm,swift}"
+  # The Swift bridge header imports the pod's generated Swift header. Keep it out of the pod's
+  # umbrella header: the Swift sources are compiled against the umbrella, so the build would
+  # depend on its own output.
+  s.private_header_files = "ios/Sources/DatadogSDKReactNativeSwiftBridge.h"
 
   s.dependency "React-Core"
 

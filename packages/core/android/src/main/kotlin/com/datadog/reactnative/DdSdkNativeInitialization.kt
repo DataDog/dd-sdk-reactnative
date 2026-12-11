@@ -251,6 +251,10 @@ class DdSdkNativeInitialization internal constructor(
             configBuilder.trackNonFatalAnrs(it)
         }
 
+        configuration.rumConfiguration?.trackAnonymousUser?.let {
+            configBuilder.trackAnonymousUser(it)
+        }
+
         configuration.rumConfiguration?.initialResourceThreshold?.let {
             val milliseconds = (it * MILLISECONDS_IN_SECOND).toLong()
             configBuilder.setInitialResourceIdentifier(TimeBasedInitialResourceIdentifier(milliseconds))
@@ -376,6 +380,7 @@ class DdSdkNativeInitialization internal constructor(
             "us2_fed" -> DatadogSite.US2_FED
             "ap1" -> DatadogSite.AP1
             "ap2" -> DatadogSite.AP2
+            "uk1" -> DatadogSite.UK1
             else -> DatadogSite.US1
         }
     }

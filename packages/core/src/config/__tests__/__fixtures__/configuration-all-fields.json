@@ -41,6 +41,7 @@
             "nativeLongTaskThresholdMs": 789,
             "nativeCrashReportEnabled": true,
             "trackBackgroundEvents": true,
+            "trackAnonymousUser": false,
             "trackMemoryWarnings": false,
             "trackWatchdogTerminations": true,
             "vitalsUpdateFrequency": "NEVER",

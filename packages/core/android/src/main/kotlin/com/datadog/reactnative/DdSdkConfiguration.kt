@@ -15,7 +15,7 @@ import java.net.Proxy
  * @param additionalConfiguration Additional configuration parameters forwarded to the native Datadog SDK.
  * @param clientToken A valid Datadog client token.
  * @param env The application’s environment, for example: prod, pre-prod, staging, etc.
- * @param site The Datadog site of your organization (can be 'US', 'EU' or 'GOV', default is 'US').
+ * @param site The Datadog site of your organization (can be 'US1', 'US3', 'US5', 'EU1', 'AP1', 'AP2', 'UK1', 'US1_FED', or 'US2_FED'; default is 'US1').
  * @param service Custom service name.
  * @param verbosity Verbosity level of the SDK’s internal logging.
  * @param trackingConsent Consent, which can take one of the following values: 'pending', 'granted', 'not_granted'.
@@ -56,6 +56,8 @@ data class DdSdkConfiguration(
  * @param resourceTraceSampleRate Percentage (0–100) of tracing integrations for network calls between your app and your backend.
  * @param vitalsUpdateFrequency The frequency to which vitals update are sent (can be 'NEVER', 'RARE', 'AVERAGE' (default), 'FREQUENT').
  * @param trackBackgroundEvents Enables/Disables tracking RUM event when no RUM View is active. Might increase number of sessions and billing.
+ * @param trackAnonymousUser Enables the collection of an anonymous user ID across sessions.
+ *   A null value keeps the native SDK default (true).
  * @param nativeCrashReportEnabled Whether the SDK should track native Android crashes (default is false).
  * @param nativeLongTaskThresholdMs The threshold for native long tasks reporting in milliseconds.
  * @param nativeViewTracking Enables/Disables tracking RUM Views on the native level.
@@ -76,6 +78,7 @@ data class RumConfiguration(
     val resourceTraceSampleRate: Double? = null,
     val vitalsUpdateFrequency: String? = null,
     val trackBackgroundEvents: Boolean? = null,
+    val trackAnonymousUser: Boolean? = null,
     val nativeCrashReportEnabled: Boolean? = null,
     val nativeLongTaskThresholdMs: Double? = null,
     val nativeViewTracking: Boolean? = null,
@@ -169,6 +172,7 @@ internal data class JSONRumConfiguration(
     val sessionSampleRate: Double? = null,
     val resourceTraceSampleRate: Double? = null,
     val trackBackgroundEvents: Boolean? = null,
+    val trackAnonymousUser: Boolean? = null,
     val trackFrustrations: Boolean? = null,
     val trackNonFatalAnrs: Boolean? = null,
     val trackWatchdogTerminations: Boolean? = null,

@@ -311,10 +311,10 @@ internal fun ReadableArray.toList(): List<*> {
 
 /**
  * Returns the boolean for the given key, or null if the entry is
- * not in the map.
+ * not in the map or its value is null.
  */
 internal fun ReadableMap.getBooleanOrNull(key: String): Boolean? =
-    if (hasKey(key)) {
+    if (hasKey(key) && !isNull(key)) {
         getBoolean(key)
     } else {
         null

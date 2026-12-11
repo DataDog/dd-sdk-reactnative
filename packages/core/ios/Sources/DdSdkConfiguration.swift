@@ -15,7 +15,7 @@ import Foundation
 ///      to the native Datadog SDKs.
 ///    - clientToken: A valid Datadog client token.
 ///    - env: The application’s environment (e.g., "prod", "pre-prod", "staging").
-///    - site: The Datadog site of your organization (e.g., `US1`, `US1_FED`, `US3`, `US5`, `EU1`).
+///    - site: The Datadog site of your organization (e.g., `US1`, `US3`, `US5`, `EU1`, `AP1`, `AP2`, `UK1`, `US1_FED`, `US2_FED`).
 ///    - service: The custom service name reported for logs, traces, and RUM.
 ///    - verbosity: Verbosity level of the SDK’s internal logging (`DEBUG`, `INFO`, `WARN`, `ERROR`).
 ///    - trackingConsent: User tracking consent (`pending`, `granted`, `not_granted`).
@@ -90,6 +90,8 @@ public class DdSdkConfiguration: NSObject {
 ///    - vitalsUpdateFrequency: Frequency at which the SDK collects mobile vitals metrics.
 ///    - trackBackgroundEvents: Enables/disables tracking RUM events when no RUM View is active.
 ///      May increase the number of sessions and billing.
+///    - trackAnonymousUser: Enables the collection of an anonymous user ID across sessions.
+///      `nil` (default) keeps the native SDK default (`true`).
 ///    - nativeCrashReportEnabled: Whether the SDK should track native (iOS / Android) crashes.
 ///      Default is `false`.
 ///    - nativeLongTaskThresholdMs: The threshold for reporting native long tasks in milliseconds.
@@ -122,6 +124,7 @@ public class RumConfiguration: NSObject {
     public var resourceTraceSampleRate: Double? = nil
     public var vitalsUpdateFrequency: RUM.Configuration.VitalsFrequency? = nil
     public var trackBackgroundEvents: Bool? = nil
+    public var trackAnonymousUser: Bool? = nil
     public var nativeCrashReportEnabled: Bool? = nil
     public var nativeLongTaskThresholdMs: Double? = nil
     public var nativeViewTracking: Bool? = nil
@@ -146,6 +149,7 @@ public class RumConfiguration: NSObject {
         resourceTraceSampleRate: Double?,
         vitalsUpdateFrequency: RUM.Configuration.VitalsFrequency?,
         trackBackgroundEvents: Bool?,
+        trackAnonymousUser: Bool? = nil,
         nativeCrashReportEnabled: Bool? = nil,
         nativeLongTaskThresholdMs: Double? = nil,
         nativeViewTracking: Bool?,
@@ -169,6 +173,7 @@ public class RumConfiguration: NSObject {
         self.resourceTraceSampleRate = resourceTraceSampleRate
         self.vitalsUpdateFrequency = vitalsUpdateFrequency
         self.trackBackgroundEvents = trackBackgroundEvents
+        self.trackAnonymousUser = trackAnonymousUser
         self.nativeCrashReportEnabled = nativeCrashReportEnabled
         self.nativeLongTaskThresholdMs = nativeLongTaskThresholdMs
         self.nativeViewTracking = nativeViewTracking
