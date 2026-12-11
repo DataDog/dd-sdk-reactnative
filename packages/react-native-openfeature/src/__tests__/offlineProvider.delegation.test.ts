@@ -515,7 +515,7 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
         );
     });
 
-    it('does not track defaults or type mismatches and reports PARSE_ERROR for invalid precomputed input', async () => {
+    it('does not track defaults or type mismatches and retains configuration after rejected input', async () => {
         const { provider } = setup(precomputedConfiguration());
         await OpenFeature.setProviderAndWait(provider);
         const client = OpenFeature.getClient();
@@ -525,19 +525,18 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
         expect(
             client.getStringDetails('boolean-flag', 'default').errorCode
         ).toBe(ErrorCode.TYPE_MISMATCH);
-        provider.setConfiguration({});
-        expect(client.providerStatus).toBe(ProviderStatus.ERROR);
-        expect(client.getBooleanDetails('boolean-flag', false).errorCode).toBe(
-            ErrorCode.PARSE_ERROR
-        );
         expect(NativeDdFlags.trackEvaluation).not.toHaveBeenCalled();
+        expect(provider.setConfiguration({})).toBe(false);
+        expect(client.providerStatus).toBe(ProviderStatus.READY);
+        expect(client.getBooleanValue('boolean-flag', false)).toBe(true);
+        expect(NativeDdFlags.trackEvaluation).toHaveBeenCalledTimes(1);
     });
 
-    it('recovers from malformed rules, supports replacement rules, and only emits one configuration event', async () => {
+    it('recovers from rejected initial input, supports replacement rules, and emits one event per accepted configuration', async () => {
         const { provider } = setup({ rulesError: 'Malformed rules' });
         await expect(
             OpenFeature.setProviderAndWait(provider, matchingContext)
-        ).rejects.toMatchObject({ code: ErrorCode.PARSE_ERROR });
+        ).rejects.toMatchObject({ code: ErrorCode.PROVIDER_NOT_READY });
         const changed = jest.fn();
         provider.events.addHandler(
             ProviderEvents.ConfigurationChanged,
@@ -606,15 +605,110 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
         expect(NativeDdFlags.trackEvaluation).not.toHaveBeenCalled();
     });
 
-    it('reports PARSE_ERROR on the error event when a running provider loads malformed rules', async () => {
-        const { provider } = setup(rulesConfiguration());
+    it('keeps the native evaluator and tracking state when malformed rules are rejected', async () => {
+        const { provider, flagsClient } = setup(rulesConfiguration());
         await OpenFeature.setProviderAndWait(provider, matchingContext);
         const emit = jest.spyOn(provider.events, 'emit');
-        provider.setConfiguration({ rulesError: 'Malformed rules' });
-        expect(emit).toHaveBeenCalledWith(
-            ProviderEvents.Error,
-            expect.objectContaining({ errorCode: ErrorCode.PARSE_ERROR })
-        );
+        const install = jest.spyOn(flagsClient, '__ddSetOfflineEvaluator');
+        const client = OpenFeature.getClient();
+        expect(client.getBooleanValue('test-flag', false)).toBe(true);
+        expect(NativeDdFlags.trackEvaluation).toHaveBeenCalledTimes(1);
+        expect(
+            provider.setConfiguration({ rulesError: 'Malformed rules' })
+        ).toBe(false);
+        expect(emit).not.toHaveBeenCalled();
+        expect(client.providerStatus).toBe(ProviderStatus.READY);
+        expect(client.getBooleanValue('test-flag', false)).toBe(true);
+        expect(install).not.toHaveBeenCalled();
+        // Native tracking receives both calls and retains ownership of deduplication.
+        expect(NativeDdFlags.trackEvaluation).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+        { kind: 'obfuscated', source: 'rules' },
+        { kind: 'null-flags', source: 'rules' },
+        { kind: 'obfuscated', source: 'precomputed' },
+        { kind: 'null-flags', source: 'precomputed' }
+    ])(
+        'retains $source evaluation and tracking when native decoding rejects $kind data',
+        async ({ kind, source }) => {
+            const { provider, flagsClient, name } = setup(
+                source === 'rules'
+                    ? rulesConfiguration()
+                    : precomputedConfiguration()
+            );
+            const flagKey = source === 'rules' ? 'test-flag' : 'boolean-flag';
+            await OpenFeature.setProviderAndWait(provider, matchingContext);
+            const client = OpenFeature.getClient();
+            expect(client.getBooleanValue(flagKey, false)).toBe(true);
+            const emit = jest.spyOn(provider.events, 'emit');
+            const replacement = precomputedConfiguration();
+            Object.assign(
+                replacement.precomputed.response.data.attributes,
+                kind === 'obfuscated' ? { obfuscated: true } : { flags: null }
+            );
+
+            expect(provider.setConfiguration(replacement)).toBe(false);
+            expect(emit).not.toHaveBeenCalled();
+            expect(client.providerStatus).toBe(ProviderStatus.READY);
+            expect(client.getBooleanValue(flagKey, false)).toBe(true);
+            expect(flagsClient.getBooleanValue(flagKey, false)).toBe(true);
+            expect(NativeDdFlags.trackEvaluation).toHaveBeenLastCalledWith(
+                name,
+                flagKey,
+                expect.objectContaining({
+                    value: true,
+                    allocationKey: 'allocation'
+                }),
+                'user-1',
+                { country: 'US' }
+            );
+            expect(NativeDdFlags.setEvaluationContext).not.toHaveBeenCalled();
+        }
+    );
+
+    it('preserves an existing context error on rejection and emits Ready on a later usable update', async () => {
+        const { provider } = setup(precomputedConfiguration());
+        await OpenFeature.setProviderAndWait(provider, matchingContext);
+        await OpenFeature.setContext({
+            targetingKey: 'other-user',
+            country: 'US'
+        });
+        const client = OpenFeature.getClient();
+        expect(client.providerStatus).toBe(ProviderStatus.ERROR);
+        const emit = jest.spyOn(provider.events, 'emit');
+
+        expect(provider.setConfiguration({})).toBe(false);
+        expect(emit).not.toHaveBeenCalled();
+        expect(client.providerStatus).toBe(ProviderStatus.ERROR);
+        expect(client.getBooleanDetails('boolean-flag', false)).toMatchObject({
+            value: false,
+            errorCode: ErrorCode.INVALID_CONTEXT
+        });
+
+        expect(provider.setConfiguration(rulesConfiguration())).toBe(true);
+        expect(emit.mock.calls.map(([type]) => type)).toEqual([
+            ProviderEvents.Ready,
+            ProviderEvents.ConfigurationChanged
+        ]);
+        expect(client.providerStatus).toBe(ProviderStatus.READY);
+        expect(client.getBooleanValue('test-flag', false)).toBe(true);
+    });
+
+    it('reconciles a new context against the retained rules after rejection', async () => {
+        const { provider } = setup(rulesConfiguration());
+        await OpenFeature.setProviderAndWait(provider, matchingContext);
+        const client = OpenFeature.getClient();
+        expect(client.getBooleanValue('test-flag', false)).toBe(true);
+        expect(provider.setConfiguration({})).toBe(false);
+
+        await OpenFeature.setContext({ targetingKey: 'user-1', country: 'CA' });
+        expect(client.providerStatus).toBe(ProviderStatus.READY);
+        expect(client.getBooleanDetails('test-flag', true)).toMatchObject({
+            value: false,
+            reason: 'SPLIT'
+        });
+        expect(NativeDdFlags.setEvaluationContext).not.toHaveBeenCalled();
     });
 
     it('tracks the rules result, not a same-key precomputed entry, when the snapshot does not match', async () => {
@@ -710,13 +804,13 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
         }
     );
 
-    it('names the precomputed-only parser when a rules wire yields no configuration', () => {
+    it('points to the rules parser when the precomputed-only parser yields no configuration', () => {
         const log = jest.spyOn(InternalLog, 'log');
         const { provider } = setup(configurationFromString(rulesWire));
         expect(provider).toBeDefined();
         expect(log).toHaveBeenCalledWith(
             expect.stringContaining(
-                'configurationFromString is precomputed-only'
+                'configurationFromString is precomputed-only; parse rules-based wires with coreConfigurationFromString from the /rules-based entry point.'
             ),
             expect.anything()
         );
@@ -731,7 +825,7 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
         );
     });
 
-    it('reports PARSE_ERROR instead of throwing for a missing configuration', () => {
+    it('rejects missing configuration without throwing or emitting lifecycle events', () => {
         const provider = new DatadogOfflineOpenFeatureProvider({
             clientName: `offline-delegation-${sequence++}`
         });
@@ -739,10 +833,7 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
         expect(() =>
             provider.setConfiguration((null as unknown) as FlagsConfiguration)
         ).not.toThrow();
-        expect(emit).toHaveBeenCalledWith(
-            ProviderEvents.Error,
-            expect.objectContaining({ errorCode: ErrorCode.PARSE_ERROR })
-        );
+        expect(emit).not.toHaveBeenCalled();
     });
 
     it('keeps usable rules when the precomputed branch is unsupported or malformed', async () => {
@@ -776,11 +867,11 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
             ).value
         ).toBe(true);
         expect(flagsClient.getBooleanValue('test-flag', false)).toBe(true);
-        sameClientProvider.setConfiguration({});
+        expect(sameClientProvider.setConfiguration({})).toBe(false);
         expect(
             provider.resolveBooleanEvaluation('test-flag', false, {}, logger)
-                .errorCode
-        ).toBe(ErrorCode.PARSE_ERROR);
+                .value
+        ).toBe(true);
         expect(other.flagsClient.getBooleanValue('boolean-flag', false)).toBe(
             true
         );
