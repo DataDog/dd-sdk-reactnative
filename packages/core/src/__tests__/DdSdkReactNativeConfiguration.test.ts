@@ -74,6 +74,7 @@ describe('DdSdkReactNativeConfiguration', () => {
                     "resourceTraceSampleRate": 100,
                     "sessionSampleRate": 100,
                     "telemetrySampleRate": 20,
+                    "trackAnonymousUser": undefined,
                     "trackBackgroundEvents": false,
                     "trackErrors": false,
                     "trackFetchResources": false,
@@ -142,10 +143,12 @@ describe('DdSdkReactNativeConfiguration', () => {
                             nativeIosResourceTrackingDisallowList: [
                                 'https://3p.example.com/*'
                             ],
+
                             longTaskThresholdMs: 567,
                             trackFrustrations: true,
                             trackNonFatalAnrs: true,
                             trackBackgroundEvents: true,
+                            trackAnonymousUser: true,
                             customEndpoint: 'https://rum.example.com/',
                             initialResourceThreshold: 0.123
                         },
@@ -229,6 +232,7 @@ describe('DdSdkReactNativeConfiguration', () => {
                     "resourceTraceSampleRate": 80,
                     "sessionSampleRate": 80,
                     "telemetrySampleRate": 20,
+                    "trackAnonymousUser": true,
                     "trackBackgroundEvents": true,
                     "trackErrors": true,
                     "trackFetchResources": false,
@@ -281,6 +285,7 @@ describe('DdSdkReactNativeConfiguration', () => {
                             longTaskThresholdMs: false,
                             trackFrustrations: false,
                             trackBackgroundEvents: false,
+                            trackAnonymousUser: false,
                             trackMemoryWarnings: false,
                             trackNonFatalAnrs: false,
                             telemetrySampleRate: 0,
@@ -337,6 +342,7 @@ describe('DdSdkReactNativeConfiguration', () => {
                     "resourceTraceSampleRate": 0,
                     "sessionSampleRate": 0,
                     "telemetrySampleRate": 0,
+                    "trackAnonymousUser": false,
                     "trackBackgroundEvents": false,
                     "trackErrors": false,
                     "trackFetchResources": false,

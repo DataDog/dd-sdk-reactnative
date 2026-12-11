@@ -6,6 +6,7 @@
 
 import { InternalLog } from '../../../../../InternalLog';
 import { SdkVerbosity } from '../../../../../config/types';
+import { BAGGAGE_HEADER_KEY } from '../../distributedTracing/headers';
 import { extractGraphQLErrors } from '../../graphql/graphqlUtils';
 import { isHeaderAllowed } from '../../headerCapture/isHeaderAllowed';
 import { parseResponseHeaders } from '../../headerCapture/parseResponseHeaders';
@@ -25,6 +26,7 @@ import {
 import type { RequestProxyOptions } from '../interfaces/RequestProxy';
 import { RequestProxy } from '../interfaces/RequestProxy';
 
+import { formatBaggageHeader } from './baggageHeaderUtils';
 import { calculateResponseSize } from './responseSize';
 import { getErrorData, readXhrJsonBody } from './xhrUtils';
 
@@ -36,6 +38,7 @@ interface DdRumXhr extends XMLHttpRequest {
 
 interface DdRumXhrContext extends RequestContext {
     reported: boolean;
+    baggageHeaderFlushed: boolean;
 }
 
 interface XHRProxyProviders {
@@ -119,7 +122,8 @@ const proxyOpen = (
         // start time is tracked by the `send` method
         this._datadog_xhr = {
             ...createRequestContext({ method, url, options: context }),
-            reported: false
+            reported: false,
+            baggageHeaderFlushed: false
         };
         // eslint-disable-next-line prefer-rest-params
         return originalXhrOpen.apply(this, arguments as any);
@@ -140,6 +144,9 @@ const proxySend = (providers: XHRProxyProviders): void => {
                     this.setRequestHeader(header, value);
                 }
             );
+            // Other send wrappers may still add baggage, even when there
+            // was no baggage to send during this initial flush.
+            this._datadog_xhr.baggageHeaderFlushed = true;
             proxyOnReadyStateChange(this, providers);
         }
 
@@ -293,6 +300,23 @@ const proxySetRequestHeader = (providers: XHRProxyProviders): void => {
                 stringValue
             );
             return result;
+        }
+
+        if (
+            header.toLowerCase() === BAGGAGE_HEADER_KEY &&
+            this._datadog_xhr.baggageHeaderFlushed
+        ) {
+            const baggageHeader = formatBaggageHeader(
+                this._datadog_xhr.baggageHeaderEntries
+            );
+            if (baggageHeader) {
+                // React Native replaces repeated header writes. Forward the
+                // full merged value without intercepting it again.
+                return originalXhrSetRequestHeader.apply(this, [
+                    BAGGAGE_HEADER_KEY,
+                    baggageHeader
+                ]);
+            }
         }
     };
 };

@@ -2079,9 +2079,9 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   boost: 7e761d76ca2ce687f7cc98e698152abd03a18f90
-  DatadogSDKReactNative: 0fcc2302b4cfc9dbe4f123eab0bb22f3270e6a5b
-  DatadogSDKReactNativeSessionReplay: 18423b339eda773510a8632e8a947990e12e57c4
-  DatadogSDKReactNativeWebView: 65674d6b1f5c960ad8ce3f7c32784da518d50230
+  DatadogSDKReactNative: 7d0b0eb8aea5b37444e65e6f466cdb5e5402affc
+  DatadogSDKReactNativeSessionReplay: 134ea99c4cdace4c32366d0f9f6bdc41f4b1492e
+  DatadogSDKReactNativeWebView: e9ca0f5b1d1e3847e6a5a8820eabb2ae1a567dd7
   DoubleConversion: cb417026b2400c8f53ae97020b2be961b59470cb
   fast_float: 06eeec4fe712a76acc9376682e4808b05ce978b6
   FBLazyVector: e32d34492c519a2194ec9d7f5e7a79d11b73f91c

@@ -280,6 +280,20 @@ internal class DdSdkBridgeExtTest {
     }
 
     @Test
+    fun `M returns null W getBooleanOrNull { entry in the map with null value }`() {
+        // Given
+        val readableMap = JavaOnlyMap().apply {
+            putNull("testKey")
+        }
+
+        // When
+        val value = readableMap.getBooleanOrNull("testKey")
+
+        // Then
+        assertThat(value).isNull()
+    }
+
+    @Test
     fun `M do a proper conversion W JSONObject toMap { with raw types }`() {
         // Given
         val jsonObject = JSONObject().apply {
