@@ -54,6 +54,7 @@ export interface JsonConfiguration extends CoreConfigurationOptions {
         customEndpoint?: string;
         sessionSampleRate?: number;
         resourceTraceSampleRate?: number;
+        trackAnonymousUser?: boolean;
         trackBackgroundEvents?: boolean;
         trackFrustrations?: boolean;
         trackNonFatalAnrs?: boolean;

@@ -38,6 +38,7 @@ internal fun ReadableMap.asDdSdkConfiguration(): DdSdkConfiguration {
             resourceTraceSampleRate = rm.getDoubleOrNull("resourceTraceSampleRate"),
             vitalsUpdateFrequency = rm.getString("vitalsUpdateFrequency"),
             trackBackgroundEvents = rm.getBooleanOrNull("trackBackgroundEvents"),
+            trackAnonymousUser = rm.getBooleanOrNull("trackAnonymousUser"),
             nativeCrashReportEnabled = rm.getBooleanOrNull("nativeCrashReportEnabled"),
             nativeLongTaskThresholdMs = rm.getDoubleOrNull("nativeLongTaskThresholdMs"),
             nativeViewTracking = rm.getBooleanOrNull("nativeViewTracking"),
@@ -187,6 +188,7 @@ internal fun JSONDdSdkConfiguration.asDdSdkConfiguration(): DdSdkConfiguration {
             resourceTraceSampleRate = rum.resourceTraceSampleRate,
             vitalsUpdateFrequency = rum.vitalsUpdateFrequency ?: DefaultConfiguration.vitalsUpdateFrequency,
             trackBackgroundEvents = rum.trackBackgroundEvents ?: DefaultConfiguration.trackBackgroundEvents,
+            trackAnonymousUser = rum.trackAnonymousUser,
             nativeCrashReportEnabled = rum.nativeCrashReportEnabled ?: DefaultConfiguration.nativeCrashReportEnabled,
             nativeLongTaskThresholdMs = rum.nativeLongTaskThresholdMs ?: DefaultConfiguration.nativeLongTaskThresholdMs,
             nativeViewTracking = rum.nativeViewTracking ?: DefaultConfiguration.nativeViewTracking,
@@ -325,6 +327,7 @@ internal fun DdSdkConfiguration.toReadableMap(): ReadableMap {
         rum.resourceTraceSampleRate?.let { rumMap.putDouble("resourceTraceSampleRate", it) }
         rum.vitalsUpdateFrequency?.let { rumMap.putString("vitalsUpdateFrequency", it) }
         rum.trackBackgroundEvents?.let { rumMap.putBoolean("trackBackgroundEvents", it) }
+        rum.trackAnonymousUser?.let { rumMap.putBoolean("trackAnonymousUser", it) }
         rum.nativeCrashReportEnabled?.let { rumMap.putBoolean("nativeCrashReportEnabled", it) }
         rum.nativeLongTaskThresholdMs?.let { rumMap.putDouble("nativeLongTaskThresholdMs", it) }
         rum.nativeViewTracking?.let { rumMap.putBoolean("nativeViewTracking", it) }

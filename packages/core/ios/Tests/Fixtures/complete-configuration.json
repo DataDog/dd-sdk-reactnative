@@ -31,6 +31,7 @@
             "sessionSampleRate": 80,
             "resourceTraceSampleRate": 33,
             "trackBackgroundEvents": true,
+            "trackAnonymousUser": false,
             "trackFrustrations": false,
             "unstable_timeseries": {
                 "collectTypes": [

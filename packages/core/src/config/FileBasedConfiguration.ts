@@ -189,6 +189,8 @@ export const getJSONConfiguration = (
                     configuration.rumConfiguration.sessionSampleRate,
                 resourceTraceSampleRate:
                     configuration.rumConfiguration.resourceTraceSampleRate,
+                trackAnonymousUser:
+                    configuration.rumConfiguration.trackAnonymousUser,
                 trackBackgroundEvents:
                     configuration.rumConfiguration.trackBackgroundEvents,
                 trackFrustrations:
