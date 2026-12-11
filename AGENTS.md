@@ -210,6 +210,7 @@ Take extra care, and add tests, when you touch:
 - **Session Replay on Android** (`packages/react-native-session-replay/android/src/rn*`): separate source sets per RN version range. A change may have to be made in several of them.
 - **The Babel plugin** (`packages/react-native-babel-plugin`): rewrites customer code at build time. Test against real JSX patterns (handlers from `useMemo`/`useCallback`, spreads, nested components).
 - **Time and clock sync** (`src/utils/time-provider/`): timestamps must stay in sync between JS and native.
+- **Configuration options** (`src/config/`): an option passes through several initialization paths and both native bridges. Read [`packages/core/src/config/README.md`](packages/core/src/config/README.md) before you add or change one.
 - **Event mappers** (`src/sdk/EventMappers/`): deep-cloning customer events has a depth limit and a performance cost.
 
 ## Branches, Commits and PRs
