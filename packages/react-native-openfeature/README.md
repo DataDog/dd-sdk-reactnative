@@ -411,6 +411,78 @@ object-typed flags must contain object values. Invalid flags are isolated from v
 The native SDK's legacy codec is unchanged. To load a configuration directly into a native
 `FlagsClient`, parse it with `configurationFromString` from `@datadog/mobile-react-native`.
 
+### Fetching precomputed configuration
+
+Use `fetchPrecomputedConfiguration` to fetch a snapshot for one context without initializing
+the native SDK. It is available from both entry points; the root path does not load protobuf.
+
+```tsx
+import {
+    DatadogCoreProvider,
+    fetchPrecomputedConfiguration,
+    getPrecomputedContext
+} from '@datadog/mobile-react-native-openfeature/rules-based';
+import { OpenFeature } from '@openfeature/react-sdk';
+
+const configuration = await fetchPrecomputedConfiguration({
+    clientToken: '<CLIENT_TOKEN>',
+    env: 'production',
+    context: { targetingKey: 'user-123', country: 'US' },
+    flagSelection: { keyPatterns: ['checkout-*'] }
+});
+const context = getPrecomputedContext(configuration);
+if (!configuration.precomputed || !context) {
+    throw new Error(
+        configuration.precomputedError ?? 'Missing precomputed configuration or context'
+    );
+}
+const provider = new DatadogCoreProvider();
+provider.setConfiguration(configuration);
+await OpenFeature.setProviderAndWait('checkout', provider, context);
+const enabled = OpenFeature.getClient('checkout').getBooleanValue('checkout-enabled', false);
+```
+
+Supply fetched snapshots to `DatadogCoreProvider` (from `/rules-based`) or
+`DatadogOfflineOpenFeatureProvider`. `DatadogOpenFeatureProvider` fetches its own assignments
+and does not accept snapshots. With `DatadogOfflineOpenFeatureProvider`, encoded snapshots
+require `@datadog/mobile-react-native` 3.10.0 or later, and snapshot matching ignores object
+and array attributes. Use `DatadogCoreProvider` when those attributes must match the snapshot.
+Do not supply encoded snapshots to native `DdFlags.getClient().setConfiguration()`, which
+does not support them.
+
+The helper accepts `clientToken`, `env`, `context`, and optional `applicationId`, `site`,
+`flagSelection`, `fetch`, `signal`, and `logger`. Each call makes one POST with RN SDK identity
+and the shared decoder's capabilities. It does not poll, retry, persist, or register tracking.
+Fetch again for a different context. Diagnostics default to `DATADOG:`-prefixed console warnings.
+
+JSON values are captured before fetching. Attributes whose JSON representation is undefined,
+including functions and symbols, are omitted. Dates and string-valued `toJSON()` results are
+sent and saved as strings. Contexts must be objects (not arrays), with a string `targetingKey`
+when defined. Invalid context shapes, cyclic values, and BigInt reject with `INVALID_CONTEXT`.
+The returned context is detached from the caller. Evaluate with `getPrecomputedContext(configuration)`.
+With `DatadogCoreProvider`, an original context containing omitted or converted values does not
+match the snapshot; flags then return their defaults with `INVALID_CONTEXT`.
+
+Selection follows the rules below but is sent in the POST body, so the rules URL-size limit
+does not apply. Flags are not filtered locally. `dd_assignment_token` is sent only as the
+`DD-Assignment-Token` header when it is a non-empty printable-ASCII string without whitespace.
+It is excluded from the request's targeting attributes and saved configuration. Missing,
+`null`, and empty values are omitted silently. Other values are omitted with a diagnostic,
+and the request continues without the header. Failures from requests with an assignment
+token use sanitized errors.
+
+HTTP and assignment-authorization failures use OpenFeature `GeneralError`. Authorization failures
+have the readable message `Assignment authorization failed` and the machine-readable `reason`
+`ASSIGNMENT_AUTHORIZATION_FAILED`; their OpenFeature `code` remains `GENERAL`. Transport and
+cancellation errors from a custom fetch are preserved unless an assignment token requires redaction.
+
+HTTP, network, cancellation, and JSON-read failures reject. Schema-invalid responses and
+experimentation-policy mismatches return `precomputedError`; malformed individual flags are
+isolated in `precomputed.flagErrors`.
+Check `configuration.precomputed` before replacing an active configuration. This helper uses
+the current RN evaluator's default disabled experimentation opt-out mode; a response computed
+under a different policy is returned without a usable `precomputed` configuration.
+
 ### Fetching rules configuration
 
 Use `fetchRulesConfiguration` from the `/rules-based` entry point to fetch client-distributed
