@@ -25,6 +25,7 @@ import type {
 } from '@openfeature/web-sdk';
 
 import { DatadogCoreEvaluationProvider } from './datadogCoreProvider';
+import { withoutAssignmentToken } from './mappers';
 
 // Keep the bridge contract owned by FlagsClient; no OpenFeature dependency enters the core SDK.
 type CreateEvaluator = Parameters<FlagsClient['__ddSetOfflineEvaluator']>[0];
@@ -141,7 +142,7 @@ export class OfflineEvaluation implements OfflineEvaluator {
         // An omitted override adopts the normalized embedded context. Rules-only configurations
         // must not invent an anonymous subject: missing and explicitly empty keys differ.
         const embedded = this.configuration.precomputed?.context;
-        this.context =
+        const resolvedContext =
             context ??
             (embedded
                 ? {
@@ -149,7 +150,11 @@ export class OfflineEvaluation implements OfflineEvaluator {
                       attributes: withoutTargetingKey(embedded)
                   }
                 : { targetingKey: '', attributes: {} });
-        const normalizedContext = toOpenFeatureContext(this.context);
+        const normalizedContext = toOpenFeatureContext(resolvedContext);
+        this.context = {
+            targetingKey: resolvedContext.targetingKey,
+            attributes: withoutTargetingKey(normalizedContext)
+        };
         // Snapshot matching retains released normalization/adoption. Only rules fallback uses the
         // original subject presence; native tracking still receives the normalized context.
         this.coreContext =
@@ -287,7 +292,10 @@ export class OfflineEvaluation implements OfflineEvaluator {
 }
 
 function toOpenFeatureContext(context: EvaluationContext): OFEvaluationContext {
-    return { ...context.attributes, targetingKey: context.targetingKey };
+    return withoutAssignmentToken({
+        ...context.attributes,
+        targetingKey: context.targetingKey
+    });
 }
 
 function withoutTargetingKey(
