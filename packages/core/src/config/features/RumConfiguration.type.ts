@@ -265,6 +265,14 @@ export interface RumConfigurationOptions {
     sessionSampleRate?: number;
 
     /**
+     * Enables the collection of an anonymous user ID that persists across sessions
+     * and app launches, and is attached to RUM events as `usr.anonymous_id`.
+     *
+     * Default: `true` (the native SDK default on iOS and Android).
+     */
+    trackAnonymousUser?: boolean;
+
+    /**
      * Enables tracking of background RUM events.
      */
     trackBackgroundEvents?: boolean;

@@ -43,6 +43,7 @@ export type PartialInitializationConfiguration = {
         readonly vitalsUpdateFrequency?: VitalsUpdateFrequency;
         readonly trackFrustrations?: boolean;
         readonly trackBackgroundEvents?: boolean;
+        readonly trackAnonymousUser?: boolean;
         readonly initialResourceThreshold?: number;
         readonly trackMemoryWarnings?: boolean;
         readonly telemetrySampleRate?: number;

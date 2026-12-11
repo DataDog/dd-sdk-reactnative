@@ -28,7 +28,7 @@ export interface RequestContext {
     url: string;
     timer: Timer;
     tracingAttributes: DdRumResourceTracingAttributes;
-    baggageHeaderEntries: Set<string>;
+    baggageHeaderEntries: string[];
     headerCapture: HeaderCaptureState;
 }
 
@@ -59,7 +59,7 @@ export const createRequestContext = ({
             userId: getCachedUserId(),
             accountId: getCachedAccountId()
         }),
-        baggageHeaderEntries: new Set<string>(),
+        baggageHeaderEntries: [],
         headerCapture: createHeaderCaptureState(options.headerCaptureConfig)
     };
 };

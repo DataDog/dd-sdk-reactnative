@@ -66,6 +66,7 @@ class DdSdkConfigurationForgeryFactory : ForgeryFactory<DdSdkConfiguration> {
                     anElementFrom("RARE", "NEVER", "FREQUENT", "AVERAGE")
                 },
                 trackBackgroundEvents = forge.aNullable { forge.aBool() },
+                trackAnonymousUser = forge.aNullable { forge.aBool() },
                 nativeCrashReportEnabled = forge.aNullable { aBool() },
                 nativeLongTaskThresholdMs = forge.aNullable { aDouble(100.0, 5000.0) },
                 nativeViewTracking = forge.aNullable { aBool() },

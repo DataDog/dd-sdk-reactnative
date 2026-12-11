@@ -13,6 +13,7 @@ export type RumNativeConfiguration = {
     readonly resourceTraceSampleRate: number;
     readonly vitalsUpdateFrequency: string;
     readonly trackBackgroundEvents: boolean;
+    readonly trackAnonymousUser: boolean | undefined;
     readonly nativeCrashReportEnabled: boolean;
     readonly nativeLongTaskThresholdMs: number;
     readonly nativeViewTracking: boolean;

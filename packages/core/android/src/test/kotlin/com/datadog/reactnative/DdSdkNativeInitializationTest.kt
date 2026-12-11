@@ -120,6 +120,7 @@ internal class DdSdkNativeInitializationTest {
         assertThat(configuration.rumConfiguration?.nativeViewTracking).isEqualTo(true)
         assertThat(configuration.rumConfiguration?.nativeInteractionTracking).isEqualTo(true)
         assertThat(configuration.rumConfiguration?.trackBackgroundEvents).isEqualTo(true)
+        assertThat(configuration.rumConfiguration?.trackAnonymousUser).isEqualTo(false)
         assertThat(configuration.rumConfiguration?.customEndpoint).isEqualTo(
             "https://rum.example.com"
         )
@@ -187,6 +188,7 @@ internal class DdSdkNativeInitializationTest {
         assertThat(configuration.rumConfiguration?.vitalsUpdateFrequency).isEqualTo("AVERAGE")
         assertThat(configuration.rumConfiguration?.trackFrustrations).isEqualTo(true)
         assertThat(configuration.rumConfiguration?.trackBackgroundEvents).isEqualTo(false)
+        assertThat(configuration.rumConfiguration?.trackAnonymousUser).isNull()
         assertThat(configuration.rumConfiguration?.customEndpoint).isNull()
         assertThat(configuration.rumConfiguration?.nativeCrashReportEnabled).isEqualTo(false)
         assertThat(configuration.rumConfiguration?.nativeLongTaskThresholdMs).isEqualTo(200.0)

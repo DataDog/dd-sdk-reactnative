@@ -111,6 +111,34 @@ const createProxy = ({
 };
 
 describe('FetchProxy', () => {
+    it.each([
+        'first=one;prop=yes,second=two',
+        'user.id=test%2Cuser,second=two',
+        'client=mobile,user.id=100%25',
+        'app=value,user.id=literal%2520value',
+        'client=mobile;note=100%25,second=two',
+        'tenant=old,tenant=new,tenant=old'
+    ])('preserves baggage members in %s', async baggage => {
+        const originalFetch = jest
+            .fn()
+            .mockResolvedValue(createResponse()) as jest.MockedFunction<
+            typeof fetch
+        >;
+        const { fetchGlobal, proxy } = createProxy({
+            originalFetch,
+            reportResource: jest.fn()
+        });
+        proxy.onTrackingStart(getOptions());
+
+        await fetchGlobal.fetch('https://api.example.com/resource', {
+            headers: { baggage }
+        });
+
+        const outgoingHeaders = (originalFetch.mock.calls[0][1]
+            ?.headers as unknown) as HeadersMock;
+        expect(outgoingHeaders.get('baggage')).toBe(baggage);
+    });
+
     it('reports a successful Fetch resource without replacing the response', async () => {
         const response = createResponse({
             status: 201,
