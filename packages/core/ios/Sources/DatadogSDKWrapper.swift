@@ -24,8 +24,11 @@ public class DatadogSDKWrapper {
     // Singleton
     public static var shared = DatadogSDKWrapper()
 
-    // Initialization callbacks
-    internal var onSdkInitializedListeners: [OnSdkInitializedListener] = []
+    // Initialization callbacks, registered and notified from several queues.
+    internal var onSdkInitializedListeners: [OnSdkInitializedListener] {
+        get { locked { _onSdkInitializedListeners } }
+        set { locked { _onSdkInitializedListeners = newValue } }
+    }
 
     internal private(set) var loggerConfiguration = DatadogLogs.Logger.Configuration()
 
@@ -35,6 +38,7 @@ public class DatadogSDKWrapper {
     private var _instanceName: String = CoreRegistry.defaultInstanceName
     private var _isInstanceResolved = false
     private var _hasInitializedCore = false
+    private var _onSdkInitializedListeners: [OnSdkInitializedListener] = []
 
     private func locked<T>(_ block: () -> T) -> T {
         lock.lock()
@@ -94,7 +98,7 @@ public class DatadogSDKWrapper {
     private init() { }
 
     public func addOnSdkInitializedListener(listener: @escaping OnSdkInitializedListener) {
-        onSdkInitializedListeners.append(listener)
+        locked { _onSdkInitializedListeners.append(listener) }
     }
 
     // SDK Wrapper
@@ -117,6 +121,7 @@ public class DatadogSDKWrapper {
     }
 
     internal func notifyOnSdkInitializedListeners(core: DatadogCoreProtocol) {
+        // Listeners run outside the lock: they can read the wrapper state.
         for listener in onSdkInitializedListeners {
             listener(core)
         }

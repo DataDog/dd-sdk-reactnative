@@ -104,7 +104,9 @@ internal class DatadogSDKReactNativeWebViewTests: XCTestCase {
 
         let expectation = self.expectation(description: "WebView tracking is enabled through the listener.")
         DispatchQueue.main.async {
-            expectation.fulfill()
+            DispatchQueue.main.async {
+                expectation.fulfill()
+            }
         }
 
         // Then
@@ -168,13 +170,48 @@ internal class DatadogSDKReactNativeWebViewTests: XCTestCase {
 
         let expectation = self.expectation(description: "WebView tracking is enabled through the listeners.")
         DispatchQueue.main.async {
-            expectation.fulfill()
+            DispatchQueue.main.async {
+                expectation.fulfill()
+            }
         }
 
         // Then
         wait(for: [expectation], timeout: 6)
         XCTAssertTrue(firstView.isTrackingEnabled)
         XCTAssertTrue(secondView.isTrackingEnabled)
+    }
+
+    func testDatadogWebViewUsesTheLatestHostsSetBeforeInitialization() {
+        // Given: the allowed hosts of a WebView change before initialization
+        CoreRegistry.unregisterDefault()
+        let viewManager = RCTDatadogWebViewManager()
+        guard let view = viewManager.view() as? RCTDatadogWebView else {
+            XCTFail()
+            return
+        }
+        let wkWebView = WKWebView()
+        view.addSubview(wkWebView)
+
+        let selector = NSSelectorFromString("setupDatadogWebView:view:")
+        viewManager.perform(selector, with: NSArray(objects: "old-host.com"), with: view)
+        viewManager.perform(selector, with: NSArray(objects: "new-host.com"), with: view)
+
+        // When
+        DatadogSDKWrapper.shared.callInitialize()
+
+        let expectation = self.expectation(description: "WebView tracking is enabled through the listener.")
+        DispatchQueue.main.async {
+            DispatchQueue.main.async {
+                expectation.fulfill()
+            }
+        }
+
+        // Then: tracking uses the latest hosts
+        wait(for: [expectation], timeout: 6)
+        XCTAssertTrue(view.isTrackingEnabled)
+        let scripts = wkWebView.configuration.userContentController.userScripts.map { $0.source }.joined()
+        XCTAssertTrue(scripts.contains("new-host.com"))
+        XCTAssertFalse(scripts.contains("old-host.com"))
     }
 
     func testDatadogWebViewIsNotTrackedIntoHostInstanceBeforeInitialization() {

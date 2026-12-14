@@ -15,28 +15,48 @@ import DatadogSDKReactNativeWebViewView
 #endif
 
 @objc public class RCTDatadogWebViewTracking: NSObject {
+    /// Latest allowed hosts of each WebView waiting for initialization. Used on the main queue only.
+    private let pendingHosts = NSMapTable<AnyObject, NSSet>.weakToStrongObjects()
+
     /**
      Enables tracking on the given WebView.
      
      - Parameter webView: The WebView to enable tracking on.
      - Parameter allowedHosts: The allowed hosts.
      - Note: If the SDK core is not available immediately, this method will register a listener and
-     enable tracking only when the core will be initialized.
+     enable tracking only when the core will be initialized, with the latest allowed hosts.
      */
     @objc public func enable(webView: RCTDatadogTrackableWebView, allowedHosts: Set<String>) {
         guard !webView.isTrackingEnabled else { return }
 
         if DatadogSDKWrapper.shared.isInitialized {
             enableWebViewTracking(webView: webView, allowedHosts: allowedHosts, core: DatadogSDKWrapper.shared.core)
-        } else {
-            // One listener per WebView: several WebViews can register before initialization.
-            DatadogSDKWrapper.shared.addOnSdkInitializedListener { [weak self, weak webView] core in
-                guard let self = self, let webView = webView else {
-                    return
-                }
-                self.enableWebViewTracking(webView: webView, allowedHosts: allowedHosts, core: core)
+            return
+        }
+
+        // Several WebViews can wait for initialization, and their hosts can change meanwhile:
+        // keep the latest hosts of each WebView and register one listener per WebView.
+        let isWaiting = pendingHosts.object(forKey: webView) != nil
+        pendingHosts.setObject(allowedHosts as NSSet, forKey: webView)
+        guard !isWaiting else { return }
+
+        DatadogSDKWrapper.shared.addOnSdkInitializedListener { [weak self, weak webView] core in
+            DispatchQueue.main.async {
+                self?.enablePendingWebViewTracking(webView: webView, core: core)
             }
         }
+        // Initialization can complete between the check above and the listener registration.
+        if DatadogSDKWrapper.shared.isInitialized {
+            enablePendingWebViewTracking(webView: webView, core: DatadogSDKWrapper.shared.core)
+        }
+    }
+
+    private func enablePendingWebViewTracking(webView: RCTDatadogTrackableWebView?, core: DatadogCoreProtocol) {
+        guard let webView = webView, let allowedHosts = pendingHosts.object(forKey: webView) as? Set<String> else {
+            return
+        }
+        pendingHosts.removeObject(forKey: webView)
+        enableWebViewTracking(webView: webView, allowedHosts: allowedHosts, core: core)
     }
 
     private func enableWebViewTracking(
@@ -48,7 +68,7 @@ import DatadogSDKReactNativeWebViewView
             return
         }
         DispatchQueue.main.async {
-            // The same WebView can register several listeners (each `enable` call before initialization).
+            // `enable` can run again for the same WebView before this block runs.
             guard !webView.isTrackingEnabled else { return }
             WebViewTracking.enable(webView: wkWebView, hosts: allowedHosts, in: core)
             webView.isTrackingEnabled = true

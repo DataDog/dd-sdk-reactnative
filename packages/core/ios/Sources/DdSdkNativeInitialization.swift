@@ -35,7 +35,8 @@ public class DdSdkNativeInitialization: NSObject {
     internal func initialize(sdkConfiguration: DdSdkConfiguration, isCalledFromJs: Bool = true) {
         // Keep the instance the React Native SDK already runs, so that a second initialization
         // (for example from JS after `initializeFromNative`) never switches to another instance.
-        if !DatadogSDKWrapper.shared.isCoreBound {
+        let needsBinding = !DatadogSDKWrapper.shared.isCoreBound
+        if needsBinding {
             DatadogSDKWrapper.shared.resolveInstance(
                 named: sdkConfiguration.instanceName.flatMap { $0.isEmpty ? nil : $0 } ?? CoreRegistry.defaultInstanceName
             )
@@ -48,7 +49,7 @@ public class DdSdkNativeInitialization: NSObject {
                 id: "datadog_react_native: RN  SDK was already initialized in native",
                 message: "RN SDK was already initialized in native"
             )
-            if !DatadogSDKWrapper.shared.hasInitializedCore {
+            if needsBinding {
                 // The instance was started by someone else (for example the host app's default instance):
                 // keep it bound, as on Android where `Datadog.initialize` returns the running core,
                 // and notify the listeners waiting for initialization (WebView tracking, logs).

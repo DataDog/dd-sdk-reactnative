@@ -124,6 +124,37 @@ class DdSdkTests: XCTestCase {
         XCTAssertFalse(Datadog.isInitialized())
     }
 
+    func testListenersAreNotifiedWhenBindingAnotherRunningInstance() throws {
+        // Given: the React Native SDK adopted a running named instance, which was then stopped
+        Datadog.initialize(
+            with: Datadog.Configuration(clientToken: "mock-client-token", env: "mock-env"),
+            trackingConsent: .granted,
+            instanceName: Self.embeddedInstanceName
+        )
+        makeSdkImplementation().initialize(
+            configuration: .mockAny(instanceName: Self.embeddedInstanceName as NSString),
+            resolve: mockResolve,
+            reject: mockReject
+        )
+        Datadog.stopInstance(named: Self.embeddedInstanceName)
+
+        // and the host app runs the default instance
+        Datadog.initialize(
+            with: Datadog.Configuration(clientToken: "host-token", env: "host-env"),
+            trackingConsent: .granted
+        )
+        let hostCore = try XCTUnwrap(CoreRegistry.default as? DatadogCore)
+        var notifiedCores: [DatadogCoreProtocol] = []
+        DatadogSDKWrapper.shared.addOnSdkInitializedListener { notifiedCores.append($0) }
+
+        // When: JS initializes without an instance name
+        makeSdkImplementation().initialize(configuration: .mockAny(), resolve: mockResolve, reject: mockReject)
+
+        // Then: the listeners get the newly bound instance
+        XCTAssertEqual(notifiedCores.count, 1)
+        XCTAssertTrue(notifiedCores.first as? DatadogCore === hostCore)
+    }
+
     func testEmptyInstanceNameUsesDefaultInstance() {
         makeSdkImplementation().initialize(
             configuration: .mockAny(instanceName: ""),
