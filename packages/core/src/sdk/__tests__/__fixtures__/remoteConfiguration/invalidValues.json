@@ -1,0 +1,30 @@
+{
+    "document": {
+        "platform": "react-native",
+        "rum": {
+            "telemetrySampleRate": 101,
+            "trackInteractions": "true",
+            "trackResources": 1,
+            "trackErrors": null,
+            "trackFrustrations": true,
+            "longTaskThresholdMs": -1,
+            "nativeLongTaskThresholdMs": "100",
+            "appHangThreshold": 0,
+            "vitalsUpdateFrequency": "rare"
+        },
+        "sessionReplay": {
+            "replaySampleRate": -0.5,
+            "textAndInputPrivacyLevel": "MASK_EVERYTHING",
+            "imagePrivacyLevel": "MASK_ALL",
+            "touchPrivacyLevel": true
+        }
+    },
+    "expected": {
+        "rum": {
+            "trackFrustrations": true
+        },
+        "sessionReplay": {
+            "imagePrivacyLevel": "MASK_ALL"
+        }
+    }
+}

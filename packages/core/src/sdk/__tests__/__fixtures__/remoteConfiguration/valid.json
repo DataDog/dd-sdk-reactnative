@@ -1,0 +1,51 @@
+{
+    "document": {
+        "platform": "react-native",
+        "rum": {
+            "telemetrySampleRate": 20,
+            "trackInteractions": true,
+            "trackResources": false,
+            "trackErrors": true,
+            "trackFrustrations": false,
+            "trackBackgroundEvents": true,
+            "nativeCrashReportEnabled": true,
+            "trackNonFatalAnrs": false,
+            "trackWatchdogTerminations": true,
+            "trackMemoryWarnings": false,
+            "longTaskThresholdMs": 0,
+            "nativeLongTaskThresholdMs": 200.5,
+            "appHangThreshold": 0.25,
+            "vitalsUpdateFrequency": "RARE"
+        },
+        "sessionReplay": {
+            "replaySampleRate": 100,
+            "textAndInputPrivacyLevel": "MASK_ALL_INPUTS",
+            "imagePrivacyLevel": "MASK_NON_BUNDLED_ONLY",
+            "touchPrivacyLevel": "SHOW"
+        }
+    },
+    "expected": {
+        "rum": {
+            "telemetrySampleRate": 20,
+            "trackInteractions": true,
+            "trackResources": false,
+            "trackErrors": true,
+            "trackFrustrations": false,
+            "trackBackgroundEvents": true,
+            "nativeCrashReportEnabled": true,
+            "trackNonFatalAnrs": false,
+            "trackWatchdogTerminations": true,
+            "trackMemoryWarnings": false,
+            "longTaskThresholdMs": 0,
+            "nativeLongTaskThresholdMs": 200.5,
+            "appHangThreshold": 0.25,
+            "vitalsUpdateFrequency": "RARE"
+        },
+        "sessionReplay": {
+            "replaySampleRate": 100,
+            "textAndInputPrivacyLevel": "MASK_ALL_INPUTS",
+            "imagePrivacyLevel": "MASK_NON_BUNDLED_ONLY",
+            "touchPrivacyLevel": "SHOW"
+        }
+    }
+}

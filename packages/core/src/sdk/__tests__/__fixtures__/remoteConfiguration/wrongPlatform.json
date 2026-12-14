@@ -1,0 +1,9 @@
+{
+    "document": {
+        "platform": "android",
+        "rum": {
+            "trackInteractions": true
+        }
+    },
+    "expected": null
+}

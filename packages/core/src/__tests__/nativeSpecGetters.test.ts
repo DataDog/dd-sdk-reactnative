@@ -99,4 +99,26 @@ describe('native spec getters', () => {
             expect(nativeModule.clearAllData).toHaveBeenCalledTimes(1);
         });
     });
+
+    it('DdSdkWrapper returns empty constants while the module is missing, then reads them', () => {
+        jest.isolateModules(() => {
+            // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+            const { TurboModuleRegistry } = require('react-native');
+            const nativeModule = {
+                getConstants: jest
+                    .fn()
+                    .mockReturnValue({ remoteConfiguration: null })
+            };
+            jest.spyOn(TurboModuleRegistry, 'get')
+                .mockReturnValueOnce(null)
+                .mockReturnValue(nativeModule);
+            // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+            const { DdSdkWrapper } = require('../sdk/DdSdkInternal');
+            const sdk = new DdSdkWrapper();
+
+            expect(sdk.getConstants()).toEqual({});
+            expect(sdk.getConstants()).toEqual({ remoteConfiguration: null });
+            expect(nativeModule.getConstants).toHaveBeenCalledTimes(1);
+        });
+    });
 });

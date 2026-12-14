@@ -4,8 +4,13 @@
  * Copyright 2016-Present Datadog, Inc.
  */
 
+import { InternalLog } from '../InternalLog';
 import type { DdSdkNativeConfiguration } from '../config/features/CoreConfigurationNative';
-import type { DdNativeSdkType } from '../nativeModulesTypes';
+import { SdkVerbosity } from '../config/types/SdkVerbosity';
+import type {
+    DdNativeSdkConstants,
+    DdNativeSdkType
+} from '../nativeModulesTypes';
 import { getNativeDdSdk } from '../specs/NativeDdSdk';
 
 import type { AttributeEncoder } from './AttributesEncoding/types';
@@ -31,8 +36,31 @@ export class DdSdkWrapper implements DdNativeSdkType {
         return this.nativeSdk.initialize(configuration);
     }
 
-    getConstants() {
-        return this.nativeSdk.getConstants();
+    /**
+     * Never throws: returns an empty object when the native module or its constants are unavailable.
+     */
+    getConstants(): DdNativeSdkConstants {
+        try {
+            const nativeSdk = getNativeDdSdk();
+            if (typeof nativeSdk?.getConstants !== 'function') {
+                return {};
+            }
+            const constants: unknown = nativeSdk.getConstants();
+            if (
+                typeof constants !== 'object' ||
+                constants === null ||
+                Array.isArray(constants)
+            ) {
+                return {};
+            }
+            return constants as DdNativeSdkConstants;
+        } catch (error) {
+            InternalLog.log(
+                `Failed to read the native SDK constants: ${error}`,
+                SdkVerbosity.DEBUG
+            );
+            return {};
+        }
     }
 
     setUserInfo(user: object): Promise<object> {
