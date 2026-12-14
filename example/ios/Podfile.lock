@@ -1,20 +1,20 @@
 PODS:
   - boost (1.84.0)
-  - DatadogSDKReactNative (3.13.0):
+  - DatadogSDKReactNative (3.14.0):
     - React-Core
-  - DatadogSDKReactNative/Tests (3.13.0):
+  - DatadogSDKReactNative/Tests (3.14.0):
     - React-Core
-  - DatadogSDKReactNativeSessionReplay (3.13.0):
+  - DatadogSDKReactNativeSessionReplay (3.14.0):
     - DatadogSDKReactNative
     - React-Core
-  - DatadogSDKReactNativeSessionReplay/Tests (3.13.0):
+  - DatadogSDKReactNativeSessionReplay/Tests (3.14.0):
     - DatadogSDKReactNative
     - React-Core
     - React-RCTText
-  - DatadogSDKReactNativeWebView (3.13.0):
+  - DatadogSDKReactNativeWebView (3.14.0):
     - DatadogSDKReactNative
     - React-Core
-  - DatadogSDKReactNativeWebView/Tests (3.13.0):
+  - DatadogSDKReactNativeWebView/Tests (3.14.0):
     - DatadogSDKReactNative
     - React-Core
     - react-native-webview
@@ -1903,9 +1903,9 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   boost: 1dca942403ed9342f98334bf4c3621f011aa7946
-  DatadogSDKReactNative: 006d7da8f863a3d3ddf411c3d59ae5d8e3e93a3b
-  DatadogSDKReactNativeSessionReplay: 8dfdf28bef9b4c82400d50a2f935f3fa30fce67b
-  DatadogSDKReactNativeWebView: b756c9c3dba44106009e6add69d488db5c10e8ea
+  DatadogSDKReactNative: e84fb48706eb97779e6bfc15d7a16a6459ecdfa1
+  DatadogSDKReactNativeSessionReplay: 8eb9dda746ceb5babcaccb9f240155269cf10cb3
+  DatadogSDKReactNativeWebView: 7a35fc5730e77dde750ed510ac7cc1ffc661c9da
   DoubleConversion: f16ae600a246532c4020132d54af21d0ddb2a385
   fast_float: 06eeec4fe712a76acc9376682e4808b05ce978b6
   FBLazyVector: 7605ea4810e0e10ae4815292433c09bf4324ba45
@@ -1913,7 +1913,7 @@ SPEC CHECKSUMS:
   glog: 08b301085f15bcbb6ff8632a8ebaf239aae04e6a
   hermes-engine: 9e868dc7be781364296d6ee2f56d0c1a9ef0bb11
   HMSegmentedControl: 34c1f54d822d8308e7b24f5d901ec674dfa31352
-  RCT-Folly: ea9d9256ba7f9322ef911169a9f696e5857b9e17
+  RCT-Folly: 7b4f73a92ad9571b9dbdb05bb30fad927fa971e1
   RCTDeprecation: ebe712bb05077934b16c6bf25228bdec34b64f83
   RCTRequired: ca91e5dd26b64f577b528044c962baf171c6b716
   RCTTypeSafety: e7678bd60850ca5a41df9b8dc7154638cb66871f
