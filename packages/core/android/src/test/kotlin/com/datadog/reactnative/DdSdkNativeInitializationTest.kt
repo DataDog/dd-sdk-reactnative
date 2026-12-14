@@ -7,7 +7,9 @@
 package com.datadog.reactnative
 
 import android.content.pm.PackageInfo
+import com.datadog.android.core.configuration.Configuration
 import com.datadog.android.rum.RumMonitor
+import com.datadog.tools.unit.GenericAssert
 import com.datadog.tools.unit.GenericAssert.Companion.assertThat
 import com.datadog.tools.unit.forge.BaseConfigurator
 import com.facebook.react.bridge.ReactApplicationContext
@@ -26,6 +28,7 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.junit.jupiter.MockitoSettings
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
@@ -215,6 +218,25 @@ internal class DdSdkNativeInitializationTest {
         }
     }
 
+    @Test
+    fun `𝕄 drop applied key 𝕎 getConfigurationFromJSONFile() {file with RC keys}`() {
+        // Given
+        whenever(
+            mockJSONFileReader.parseAssetsJSONFile(mockContext, "datadog-configuration.json")
+        ) doReturn javaClass.getResource(
+            "/input/remote-configuration-configuration.json"
+        ).readText()
+
+        // When
+        val configuration = testedNativeInitialization.getConfigurationFromJSONFile()
+
+        // Then
+        assertThat(configuration.additionalConfiguration)
+            .containsEntry(DdSdkImplementation.DD_REMOTE_CONFIGURATION_ID, "fake-rc-id")
+            .containsEntry("custom_key", "custom_value")
+            .doesNotContainKey(DdSdkImplementation.DD_REMOTE_CONFIGURATION_APPLIED)
+    }
+
     // endregion
 
     // region initialize()
@@ -271,9 +293,212 @@ internal class DdSdkNativeInitializationTest {
 
     // endregion
 
-    private fun minimalConfiguration(): DdSdkConfiguration = DdSdkConfiguration(
+    // region initialize() / remote configuration
+
+    @Test
+    fun `𝕄 set RC ID, store-only and applied 𝕎 initialize() {RC ID, applied=true}`() {
+        // When
+        val sdkConfiguration = initializeWith(
+            mapOf(
+                DdSdkImplementation.DD_REMOTE_CONFIGURATION_ID to "fake-rc-id",
+                DdSdkImplementation.DD_REMOTE_CONFIGURATION_APPLIED to true,
+                "custom_key" to "custom_value"
+            )
+        )
+
+        // Then
+        assertThat(sdkConfiguration)
+            .hasField("coreConfig") {
+                it.hasFieldEqualTo("remoteConfigurationId", "fake-rc-id")
+                it.hasStoreOnlyRemoteConfiguration(applied = true)
+            }
+            .hasFieldEqualTo("additionalConfig", mapOf("custom_key" to "custom_value"))
+    }
+
+    @Test
+    fun `𝕄 set RC ID and store-only, not applied 𝕎 initialize() {RC ID, applied=false}`() {
+        // When
+        val sdkConfiguration = initializeWith(
+            mapOf(
+                DdSdkImplementation.DD_REMOTE_CONFIGURATION_ID to "fake-rc-id",
+                DdSdkImplementation.DD_REMOTE_CONFIGURATION_APPLIED to false
+            )
+        )
+
+        // Then
+        assertThat(sdkConfiguration)
+            .hasField("coreConfig") {
+                it.hasFieldEqualTo("remoteConfigurationId", "fake-rc-id")
+                it.hasStoreOnlyRemoteConfiguration(applied = false)
+            }
+            .hasFieldEqualTo("additionalConfig", emptyMap<String, Any>())
+    }
+
+    @Test
+    fun `𝕄 set RC ID and store-only, not applied 𝕎 initialize() {RC ID, no applied key}`() {
+        // When
+        val sdkConfiguration = initializeWith(
+            mapOf(DdSdkImplementation.DD_REMOTE_CONFIGURATION_ID to "fake-rc-id")
+        )
+
+        // Then
+        assertThat(sdkConfiguration)
+            .hasField("coreConfig") {
+                it.hasFieldEqualTo("remoteConfigurationId", "fake-rc-id")
+                it.hasStoreOnlyRemoteConfiguration(applied = false)
+            }
+            .hasFieldEqualTo("additionalConfig", emptyMap<String, Any>())
+    }
+
+    @Test
+    fun `𝕄 set store-only only 𝕎 initialize() {no RC ID, applied=true}`() {
+        // When
+        val sdkConfiguration = initializeWith(
+            mapOf(
+                DdSdkImplementation.DD_REMOTE_CONFIGURATION_APPLIED to true,
+                "custom_key" to "custom_value"
+            )
+        )
+
+        // Then
+        assertThat(sdkConfiguration)
+            .hasField("coreConfig") {
+                it.hasFieldEqualTo("remoteConfigurationId", null)
+                it.hasStoreOnlyRemoteConfiguration(applied = false)
+            }
+            .hasFieldEqualTo("additionalConfig", mapOf("custom_key" to "custom_value"))
+    }
+
+    @Test
+    fun `𝕄 set store-only only 𝕎 initialize() {no additional configuration}`() {
+        // When
+        val sdkConfiguration = initializeWith(null)
+
+        // Then
+        assertThat(sdkConfiguration)
+            .hasField("coreConfig") {
+                it.hasFieldEqualTo("remoteConfigurationId", null)
+                it.hasStoreOnlyRemoteConfiguration(applied = false)
+            }
+            .hasFieldEqualTo("additionalConfig", emptyMap<String, Any>())
+    }
+
+    @Test
+    fun `𝕄 ignore RC ID 𝕎 initialize() {blank RC ID}`() {
+        // When
+        val sdkConfiguration = initializeWith(
+            mapOf(
+                DdSdkImplementation.DD_REMOTE_CONFIGURATION_ID to "  ",
+                DdSdkImplementation.DD_REMOTE_CONFIGURATION_APPLIED to true
+            )
+        )
+
+        // Then
+        assertThat(sdkConfiguration)
+            .hasField("coreConfig") {
+                it.hasFieldEqualTo("remoteConfigurationId", null)
+                it.hasStoreOnlyRemoteConfiguration(applied = false)
+            }
+            .hasFieldEqualTo("additionalConfig", emptyMap<String, Any>())
+    }
+
+    @Test
+    fun `𝕄 ignore RC ID 𝕎 initialize() {non-string RC ID}`() {
+        // When
+        val sdkConfiguration = initializeWith(
+            mapOf(
+                DdSdkImplementation.DD_REMOTE_CONFIGURATION_ID to 42.0,
+                DdSdkImplementation.DD_REMOTE_CONFIGURATION_APPLIED to true
+            )
+        )
+
+        // Then
+        assertThat(sdkConfiguration)
+            .hasField("coreConfig") {
+                it.hasFieldEqualTo("remoteConfigurationId", null)
+                it.hasStoreOnlyRemoteConfiguration(applied = false)
+            }
+            .hasFieldEqualTo("additionalConfig", emptyMap<String, Any>())
+    }
+
+    @Test
+    fun `𝕄 not apply 𝕎 initialize() {RC ID, applied is not a boolean}`() {
+        // When
+        val sdkConfiguration = initializeWith(
+            mapOf(
+                DdSdkImplementation.DD_REMOTE_CONFIGURATION_ID to "fake-rc-id",
+                DdSdkImplementation.DD_REMOTE_CONFIGURATION_APPLIED to "true"
+            )
+        )
+
+        // Then
+        assertThat(sdkConfiguration)
+            .hasField("coreConfig") {
+                it.hasFieldEqualTo("remoteConfigurationId", "fake-rc-id")
+                it.hasStoreOnlyRemoteConfiguration(applied = false)
+            }
+            .hasFieldEqualTo("additionalConfig", emptyMap<String, Any>())
+    }
+
+    @Test
+    fun `𝕄 set RC ID and not applied 𝕎 initialize() {configuration file with RC keys}`() {
+        // Given
+        whenever(
+            mockJSONFileReader.parseAssetsJSONFile(mockContext, "datadog-configuration.json")
+        ) doReturn javaClass.getResource(
+            "/input/remote-configuration-configuration.json"
+        ).readText()
+        val fileConfiguration = testedNativeInitialization.getConfigurationFromJSONFile()
+            .copy(rumConfiguration = null)
+        val sdkConfigCaptor = argumentCaptor<Configuration>()
+
+        // When
+        testedNativeInitialization.initialize(fileConfiguration, isCalledFromJs = false)
+
+        // Then
+        verify(mockDatadog).initialize(any(), sdkConfigCaptor.capture(), any())
+        assertThat(sdkConfigCaptor.firstValue)
+            .hasField("coreConfig") {
+                it.hasFieldEqualTo("remoteConfigurationId", "fake-rc-id")
+                it.hasStoreOnlyRemoteConfiguration(applied = false)
+            }
+            .hasFieldEqualTo(
+                "additionalConfig",
+                mapOf(
+                    "_dd.source" to "react-native",
+                    "_dd.sdk_version" to SDK_VERSION,
+                    "custom_key" to "custom_value"
+                )
+            )
+    }
+
+    // endregion
+
+    private fun initializeWith(additionalConfiguration: Map<String, Any?>?): Configuration {
+        val sdkConfigCaptor = argumentCaptor<Configuration>()
+        testedNativeInitialization.initialize(
+            ddSdkConfiguration = minimalConfiguration(additionalConfiguration)
+        )
+        verify(mockDatadog).initialize(any(), sdkConfigCaptor.capture(), any())
+        return sdkConfigCaptor.firstValue
+    }
+
+    private fun minimalConfiguration(
+        additionalConfiguration: Map<String, Any?>? = emptyMap()
+    ): DdSdkConfiguration = DdSdkConfiguration(
         clientToken = "fake-client-token",
         env = "fake-env",
-        additionalConfiguration = emptyMap()
+        additionalConfiguration = additionalConfiguration
     )
+
+    // The remote configuration mode is internal to the Android SDK, so it is checked by class name.
+    private fun GenericAssert.hasStoreOnlyRemoteConfiguration(applied: Boolean): GenericAssert =
+        hasFieldWithClass("remoteConfigurationMode", STORE_ONLY_MODE_CLASS_NAME)
+            .hasField("remoteConfigurationMode") { it.hasFieldEqualTo("applied", applied) }
+
+    companion object {
+        private const val STORE_ONLY_MODE_CLASS_NAME =
+            "com.datadog.android.core.configuration.Configuration" +
+                "\$RemoteConfigurationMode\$StoreOnly"
+    }
 }

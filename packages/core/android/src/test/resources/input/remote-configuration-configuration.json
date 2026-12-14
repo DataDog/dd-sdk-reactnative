@@ -1,0 +1,15 @@
+{
+    "$schema": "../../../../../datadog-configuration.schema.json",
+    "configuration": {
+        "env": "fake-env",
+        "clientToken": "fake-client-token",
+        "rumConfiguration": {
+            "applicationId": "fake-app-id"
+        },
+        "additionalConfiguration": {
+            "_dd.remote_configuration_id": "fake-rc-id",
+            "_dd.remote_configuration.applied": true,
+            "custom_key": "custom_value"
+        }
+    }
+}
