@@ -7,7 +7,6 @@
 package com.datadog.reactnative
 
 import android.util.Log as AndroidLog
-import com.datadog.android.Datadog
 import com.datadog.android.log.Logger
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReadableMap
@@ -18,7 +17,7 @@ import com.facebook.react.bridge.ReadableMap
 class DdLogsImplementation(
     private val datadog: DatadogWrapper = DatadogSDKWrapper(),
     private val logger: () -> Logger = {
-        Logger.Builder(Datadog.getInstance())
+        Logger.Builder(DatadogSDKWrapperStorage.getSdkCore())
             .setLogcatLogsEnabled(true)
             .setBundleWithRumEnabled(datadog.bundleLogsWithRum)
             .setBundleWithTraceEnabled(datadog.bundleLogsWithTraces)

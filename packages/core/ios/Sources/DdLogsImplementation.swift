@@ -31,7 +31,12 @@ public class DdLogsImplementation: NSObject {
     @objc
     public override convenience init() {
         self.init(
-            { DatadogLogs.Logger.create(with: DatadogSDKWrapper.shared.loggerConfiguration) }
+            {
+                DatadogLogs.Logger.create(
+                    with: DatadogSDKWrapper.shared.loggerConfiguration,
+                    in: DatadogSDKWrapper.shared.core
+                )
+            }
         )
     }
 

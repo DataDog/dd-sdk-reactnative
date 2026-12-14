@@ -63,6 +63,7 @@
         "service": "my-custom-service",
         "version": "1.2.3",
         "versionSuffix": "test-suffix",
+        "instanceName": "test-instance",
         "additionalConfiguration": {
             "myProperty": 1,
             "another.property": "test"

@@ -22,6 +22,9 @@ internal class DatadogSDKReactNativeWebViewTests: XCTestCase {
 
     override func tearDown() {
         CoreRegistry.unregisterDefault()
+        DatadogSDKWrapper.shared.onSdkInitializedListeners = []
+        DatadogSDKWrapper.shared.hasInitializedCore = false
+        DatadogSDKWrapper.shared.isInstanceResolved = false
     }
     
     func testDatadogWebViewManagerReturnsDatadogWebView() {
@@ -121,6 +124,8 @@ internal class DatadogSDKReactNativeWebViewTests: XCTestCase {
         }
 
         view.addSubview(WKWebView())
+        CoreRegistry.unregisterDefault()
+        DatadogSDKWrapper.shared.callInitialize()
 
         XCTAssertFalse(view.isTrackingEnabled)
 
@@ -138,6 +143,35 @@ internal class DatadogSDKReactNativeWebViewTests: XCTestCase {
         wait(for: [expectation], timeout: 6)
         // When
         XCTAssertTrue(view.isTrackingEnabled)
+    }
+
+    func testDatadogWebViewIsNotTrackedIntoHostInstanceBeforeInitialization() {
+        // Given: the host app runs the default instance, the React Native SDK is not initialized yet
+        CoreRegistry.unregisterDefault()
+        Datadog.initialize(
+            with: Datadog.Configuration(clientToken: "host-token", env: "host-env"),
+            trackingConsent: .granted
+        )
+
+        let viewManager = RCTDatadogWebViewManager()
+        guard let view = viewManager.view() as? RCTDatadogWebView else {
+            XCTFail()
+            return
+        }
+        view.addSubview(WKWebView())
+
+        // When
+        let selector = NSSelectorFromString("setupDatadogWebView:view:")
+        viewManager.perform(selector, with: NSArray(objects: "example1.com"), with: view)
+
+        let expectation = self.expectation(description: "Main queue is drained")
+        DispatchQueue.main.async {
+            expectation.fulfill()
+        }
+
+        // Then: the WebView waits for the React Native SDK instance
+        wait(for: [expectation], timeout: 6)
+        XCTAssertFalse(view.isTrackingEnabled)
     }
 
     func testDatadogWebViewJavascriptEnabled() {

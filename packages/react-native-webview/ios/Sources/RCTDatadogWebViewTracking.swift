@@ -28,7 +28,7 @@ import DatadogSDKReactNativeWebViewView
             strongSelf.enableWebViewTracking(
                 webView: webView,
                 allowedHosts: strongSelf.allowedHosts,
-                core: CoreRegistry.default
+                core: core
             )
         }
     }
@@ -47,8 +47,8 @@ import DatadogSDKReactNativeWebViewView
 
         guard !webView.isTrackingEnabled else { return }
 
-        if CoreRegistry.isRegistered(instanceName: CoreRegistry.defaultInstanceName) {
-            enableWebViewTracking(webView: webView, allowedHosts: allowedHosts, core: CoreRegistry.default)
+        if DatadogSDKWrapper.shared.isInitialized {
+            enableWebViewTracking(webView: webView, allowedHosts: allowedHosts, core: DatadogSDKWrapper.shared.core)
         } else if let onSdkInitializedListener = self.onSdkInitializedListener {
             DatadogSDKWrapper.shared.addOnSdkInitializedListener(listener: onSdkInitializedListener)
         } else {

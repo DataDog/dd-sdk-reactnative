@@ -124,9 +124,9 @@ public class DdRumImplementation: NSObject {
             mainDispatchQueue: DispatchQueue.main,
             uiManager: bridge.uiManager,
             rootViewProvider: { UIWindow.reactRootView() },
-            heatmapIdentifierRegistryProvider: { CoreRegistry.default.heatmapIdentifierRegistry },
-            rumProvider: { RUMMonitor.shared() },
-            rumInternalProvider: { RUMMonitor.shared()._internal }
+            heatmapIdentifierRegistryProvider: { DatadogSDKWrapper.shared.core.heatmapIdentifierRegistry },
+            rumProvider: { RUMMonitor.shared(in: DatadogSDKWrapper.shared.core) },
+            rumInternalProvider: { RUMMonitor.shared(in: DatadogSDKWrapper.shared.core)._internal }
         )
     }
 

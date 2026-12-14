@@ -65,7 +65,7 @@ internal class DdFlagsImplementationTest {
         val flagsMock = Mockito.mockStatic(Flags::class.java)
 
         try {
-            datadogMock.`when`<SdkCore> { Datadog.getInstance() }.thenAnswer { currentCore }
+            datadogMock.`when`<SdkCore> { Datadog.getInstance(null) }.thenAnswer { currentCore }
             flagsMock.`when`<Unit> { Flags.enable(any<FlagsConfiguration>(), any()) }.then { }
             val testedImplementation = DdFlagsImplementation()
             currentCore = initializedCore

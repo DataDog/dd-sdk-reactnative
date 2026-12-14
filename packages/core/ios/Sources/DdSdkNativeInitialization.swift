@@ -33,13 +33,26 @@ public class DdSdkNativeInitialization: NSObject {
     }
 
     internal func initialize(sdkConfiguration: DdSdkConfiguration, isCalledFromJs: Bool = true) {
-        if Datadog.isInitialized(instanceName: CoreRegistry.defaultInstanceName) {
+        // Keep the instance the React Native SDK already runs, so that a second initialization
+        // (for example from JS after `initializeFromNative`) never switches to another instance.
+        if !DatadogSDKWrapper.shared.isCoreBound {
+            DatadogSDKWrapper.shared.resolveInstance(
+                named: sdkConfiguration.instanceName.flatMap { $0.isEmpty ? nil : $0 } ?? CoreRegistry.defaultInstanceName
+            )
+        }
+
+        if DatadogSDKWrapper.shared.isInitialized {
             // Initializing the SDK twice results in Global.rum and Global.sharedTracer to be set to no-op instances
             consolePrint("Datadog SDK is already initialized, skipping initialization.", .debug)
             DdTelemetry.telemetryDebug(
                 id: "datadog_react_native: RN  SDK was already initialized in native",
                 message: "RN SDK was already initialized in native"
             )
+            if !DatadogSDKWrapper.shared.hasInitializedCore {
+                // The instance was started by someone else (for example the host app's default instance):
+                // listeners waiting for initialization (WebView tracking, logs) still need it.
+                DatadogSDKWrapper.shared.notifyOnSdkInitializedListeners(core: DatadogSDKWrapper.shared.core)
+            }
         } else {
             self.setVerbosityLevel(configuration: sdkConfiguration)
 
@@ -58,8 +71,8 @@ public class DdSdkNativeInitialization: NSObject {
             // Handles the case in which the SDK was already initialized via initFromNative.
             // Replay the current session ID so the listener can deliver it now that the
             // JS-side DatadogInternalReactBridge module is guaranteed to be registered.
-            if Datadog.isInitialized(instanceName: CoreRegistry.defaultInstanceName) {
-                RUMMonitor.shared().currentSessionID { sessionId in
+            if DatadogSDKWrapper.shared.isInitialized {
+                RUMMonitor.shared(in: DatadogSDKWrapper.shared.core).currentSessionID { sessionId in
                     guard let id = sessionId else { return }
                     DdSdkSessionStartedListener.instance.rumSessionListener?(id, false)
                 }
@@ -95,21 +108,21 @@ public class DdSdkNativeInitialization: NSObject {
 
         if sdkConfiguration.rumConfiguration != nil {
             let rumConfig = buildRumConfiguration(configuration: sdkConfiguration)
-            RUM.enable(with: rumConfig)
+            RUM.enable(with: rumConfig, in: DatadogSDKWrapper.shared.core)
 
             if sdkConfiguration.rumConfiguration?.nativeCrashReportEnabled ?? false {
-                CrashReporting.enable()
+                CrashReporting.enable(in: DatadogSDKWrapper.shared.core)
             }
         }
 
         if sdkConfiguration.logsConfiguration != nil {
             let logsConfig = buildLogsConfiguration(configuration: sdkConfiguration)
-            Logs.enable(with: logsConfig)
+            Logs.enable(with: logsConfig, in: DatadogSDKWrapper.shared.core)
         }
 
         if sdkConfiguration.traceConfiguration != nil {
             let traceConfig = buildTraceConfiguration(configuration: sdkConfiguration)
-            Trace.enable(with: traceConfig)
+            Trace.enable(with: traceConfig, in: DatadogSDKWrapper.shared.core)
         }
 
         #if os(iOS)

@@ -25,6 +25,7 @@ const DEFAULTS = {
     attributeEncoders: [] as AttributeEncoder<any>[],
     batchProcessingLevel: BatchProcessingLevel.MEDIUM,
     batchSize: BatchSize.MEDIUM,
+    instanceName: undefined,
     logsConfiguration: undefined,
     proxyConfiguration: undefined,
     rumConfiguration: undefined,
@@ -58,6 +59,9 @@ class CoreConfiguration implements CoreConfigurationType {
 
     // Batch Size
     public batchSize: BatchSize = DEFAULTS.batchSize;
+
+    // Datadog SDK core instance name
+    public instanceName?: string = DEFAULTS.instanceName;
 
     // Logs Configuration
     public logsConfiguration?: LogsConfiguration = DEFAULTS.logsConfiguration;
