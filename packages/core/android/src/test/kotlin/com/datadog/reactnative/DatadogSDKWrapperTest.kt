@@ -8,6 +8,7 @@ package com.datadog.reactnative
 
 import android.content.Context
 import com.datadog.android.Datadog
+import com.datadog.android.api.SdkCore
 import com.datadog.android.core.InternalSdkCore
 import com.datadog.android.core.configuration.Configuration
 import com.datadog.android.privacy.TrackingConsent
@@ -68,6 +69,38 @@ internal class DatadogSDKWrapperTest {
 
         // Then
         assertThat(isInitialized).isTrue()
+    }
+
+    @Test
+    fun `M not return the default core W getSdkCore() {default instance running, not resolved}`() {
+        // Given
+        val hostCore = mock<SdkCore>()
+        val noOpCore = mock<SdkCore>()
+        datadogMock.`when`<SdkCore> { Datadog.getInstance(null) }.thenReturn(hostCore)
+        datadogMock.`when`<SdkCore> {
+            Datadog.getInstance(DatadogSDKWrapperStorage.UNRESOLVED_INSTANCE_NAME)
+        }.thenReturn(noOpCore)
+
+        // When
+        val core = DatadogSDKWrapperStorage.getSdkCore()
+
+        // Then
+        assertThat(core).isSameAs(noOpCore)
+    }
+
+    @Test
+    fun `M return the resolved core W getSdkCore() {instance resolved}`() {
+        // Given
+        val namedCore = mock<SdkCore>()
+        datadogMock.`when`<SdkCore> { Datadog.getInstance("named") }.thenReturn(namedCore)
+        DatadogSDKWrapperStorage.instanceName = "named"
+        DatadogSDKWrapperStorage.isInstanceResolved = true
+
+        // When
+        val core = DatadogSDKWrapperStorage.getSdkCore()
+
+        // Then
+        assertThat(core).isSameAs(namedCore)
     }
 
     @Test

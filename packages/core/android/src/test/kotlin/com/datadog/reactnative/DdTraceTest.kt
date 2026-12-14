@@ -116,6 +116,7 @@ internal class DdTraceTest {
         whenever(mockTracer.activateSpan(mockSpan)) doReturn mockScope
 
         testedTrace = DdTraceImplementation(tracerProvider = { mockTracer })
+        DatadogSDKWrapperStorage.isInstanceResolved = true
     }
 
     @AfterEach
@@ -123,6 +124,7 @@ internal class DdTraceTest {
         GlobalState.globalAttributes.clear()
         GlobalDatadogTracer.clear()
         DatadogSDKWrapperStorage.instanceName = null
+        DatadogSDKWrapperStorage.isInstanceResolved = false
     }
 
     @Test

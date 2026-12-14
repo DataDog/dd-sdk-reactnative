@@ -99,6 +99,31 @@ class DdSdkTests: XCTestCase {
         XCTAssertFalse(Datadog.isInitialized())
     }
 
+    func testSecondInitializationKeepsAnAdoptedNamedInstance() {
+        // Given: the named instance is already running, and the React Native SDK adopts it
+        Datadog.initialize(
+            with: Datadog.Configuration(clientToken: "mock-client-token", env: "mock-env"),
+            trackingConsent: .granted,
+            instanceName: Self.embeddedInstanceName
+        )
+        makeSdkImplementation().initialize(
+            configuration: .mockAny(instanceName: Self.embeddedInstanceName as NSString),
+            resolve: mockResolve,
+            reject: mockReject
+        )
+
+        // When: JS initializes again without an instance name
+        makeSdkImplementation().initialize(
+            configuration: .mockAny(),
+            resolve: mockResolve,
+            reject: mockReject
+        )
+
+        // Then: the React Native SDK keeps the adopted instance, as on Android
+        XCTAssertEqual(DatadogSDKWrapper.shared.instanceName, Self.embeddedInstanceName)
+        XCTAssertFalse(Datadog.isInitialized())
+    }
+
     func testEmptyInstanceNameUsesDefaultInstance() {
         makeSdkImplementation().initialize(
             configuration: .mockAny(instanceName: ""),

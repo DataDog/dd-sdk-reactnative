@@ -39,8 +39,15 @@ object DatadogSDKWrapperStorage {
      * Returns the Datadog core instance used by the React Native SDK.
      * Use it instead of `Datadog.getInstance()`, so that the SDK never reads from or writes to
      * another instance (for example the host app's default instance in a brownfield app).
+     * Before the instance is resolved, returns the SDK's no-op core.
      */
-    fun getSdkCore(): SdkCore = Datadog.getInstance(instanceName)
+    fun getSdkCore(): SdkCore =
+        Datadog.getInstance(if (isInstanceResolved) instanceName else UNRESOLVED_INSTANCE_NAME)
+
+    /**
+     * Never registered: `Datadog.getInstance` returns its no-op core for this name.
+     */
+    internal const val UNRESOLVED_INSTANCE_NAME = "_dd.reactnative.unresolved_instance"
 
     /**
      * True once the React Native SDK initialized its own core instance.

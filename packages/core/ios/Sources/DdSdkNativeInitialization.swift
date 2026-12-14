@@ -50,7 +50,9 @@ public class DdSdkNativeInitialization: NSObject {
             )
             if !DatadogSDKWrapper.shared.hasInitializedCore {
                 // The instance was started by someone else (for example the host app's default instance):
-                // listeners waiting for initialization (WebView tracking, logs) still need it.
+                // keep it bound, as on Android where `Datadog.initialize` returns the running core,
+                // and notify the listeners waiting for initialization (WebView tracking, logs).
+                DatadogSDKWrapper.shared.hasInitializedCore = true
                 DatadogSDKWrapper.shared.notifyOnSdkInitializedListeners(core: DatadogSDKWrapper.shared.core)
             }
         } else {

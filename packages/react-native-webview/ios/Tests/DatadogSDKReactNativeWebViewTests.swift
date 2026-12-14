@@ -145,6 +145,38 @@ internal class DatadogSDKReactNativeWebViewTests: XCTestCase {
         XCTAssertTrue(view.isTrackingEnabled)
     }
 
+    func testEveryDatadogWebViewRegisteredBeforeInitializationIsTracked() {
+        // Given: one view manager, two WebViews registered before initialization
+        CoreRegistry.unregisterDefault()
+        let viewManager = RCTDatadogWebViewManager()
+        guard let firstView = viewManager.view() as? RCTDatadogWebView,
+              let secondView = viewManager.view() as? RCTDatadogWebView else {
+            XCTFail()
+            return
+        }
+        firstView.addSubview(WKWebView())
+        secondView.addSubview(WKWebView())
+
+        let selector = NSSelectorFromString("setupDatadogWebView:view:")
+        viewManager.perform(selector, with: NSArray(objects: "example1.com"), with: firstView)
+        viewManager.perform(selector, with: NSArray(objects: "example2.com"), with: secondView)
+        XCTAssertFalse(firstView.isTrackingEnabled)
+        XCTAssertFalse(secondView.isTrackingEnabled)
+
+        // When
+        DatadogSDKWrapper.shared.callInitialize()
+
+        let expectation = self.expectation(description: "WebView tracking is enabled through the listeners.")
+        DispatchQueue.main.async {
+            expectation.fulfill()
+        }
+
+        // Then
+        wait(for: [expectation], timeout: 6)
+        XCTAssertTrue(firstView.isTrackingEnabled)
+        XCTAssertTrue(secondView.isTrackingEnabled)
+    }
+
     func testDatadogWebViewIsNotTrackedIntoHostInstanceBeforeInitialization() {
         // Given: the host app runs the default instance, the React Native SDK is not initialized yet
         CoreRegistry.unregisterDefault()
