@@ -67,11 +67,10 @@ import DatadogSDKReactNativeWebViewView
         guard let wkWebView = webView.getWKWebView() else {
             return
         }
-        DispatchQueue.main.async {
-            // `enable` can run again for the same WebView before this block runs.
-            guard !webView.isTrackingEnabled else { return }
-            WebViewTracking.enable(webView: wkWebView, hosts: allowedHosts, in: core)
-            webView.isTrackingEnabled = true
-        }
+        // Runs on the main queue (`enable` and the initialization listener both use it): install the
+        // script now, so that no navigation starts before it.
+        guard !webView.isTrackingEnabled else { return }
+        WebViewTracking.enable(webView: wkWebView, hosts: allowedHosts, in: core)
+        webView.isTrackingEnabled = true
     }
 }
