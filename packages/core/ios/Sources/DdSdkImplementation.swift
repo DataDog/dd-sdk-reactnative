@@ -78,10 +78,10 @@ public class DdSdkImplementation: NSObject {
 
             // Only overwrite monitors if they weren't set already (as they are sometimes during unit test runs
             if self.RUMMonitorProvider() == nil {
-                self.RUMMonitorProvider = { RUMMonitor.shared() }
+                self.RUMMonitorProvider = { RUMMonitor.shared(in: DatadogSDKWrapper.shared.core) }
             }
             if self.RUMMonitorInternalProvider() == nil {
-                self.RUMMonitorInternalProvider = { RUMMonitor.shared()._internal }
+                self.RUMMonitorInternalProvider = { RUMMonitor.shared(in: DatadogSDKWrapper.shared.core)._internal }
             }
         }
 
@@ -157,7 +157,9 @@ public class DdSdkImplementation: NSObject {
         }
 
         if let validId = id {
-            Datadog.setUserInfo(id: validId, name: name, email: email, extraInfo: extraInfo)
+            Datadog.setUserInfo(
+                id: validId, name: name, email: email, extraInfo: extraInfo, in: DatadogSDKWrapper.shared.core
+            )
         }
 
         resolve(nil)
@@ -169,13 +171,13 @@ public class DdSdkImplementation: NSObject {
     ) {
         let castedExtraInfo = castAttributesToSwift(extraInfo)
 
-        Datadog.addUserExtraInfo(castedExtraInfo)
+        Datadog.addUserExtraInfo(castedExtraInfo, in: DatadogSDKWrapper.shared.core)
         resolve(nil)
     }
 
     @objc
     public func clearUserInfo(resolve: @escaping RCTPromiseResolve, reject: @escaping RCTPromiseReject) {
-        Datadog.clearUserInfo()
+        Datadog.clearUserInfo(in: DatadogSDKWrapper.shared.core)
         resolve(nil)
     }
 
@@ -195,7 +197,9 @@ public class DdSdkImplementation: NSObject {
         }
 
         if let validId = id {
-            Datadog.setAccountInfo(id: validId, name: name, extraInfo: extraInfo)
+            Datadog.setAccountInfo(
+                id: validId, name: name, extraInfo: extraInfo, in: DatadogSDKWrapper.shared.core
+            )
         }
 
         resolve(nil)
@@ -207,13 +211,13 @@ public class DdSdkImplementation: NSObject {
     ) {
         let castedExtraInfo = castAttributesToSwift(extraInfo)
 
-        Datadog.addAccountExtraInfo(castedExtraInfo)
+        Datadog.addAccountExtraInfo(castedExtraInfo, in: DatadogSDKWrapper.shared.core)
         resolve(nil)
     }
 
     @objc
     public func clearAccountInfo(resolve: @escaping RCTPromiseResolve, reject: @escaping RCTPromiseReject) {
-        Datadog.clearAccountInfo()
+        Datadog.clearAccountInfo(in: DatadogSDKWrapper.shared.core)
         resolve(nil)
     }
 
@@ -221,7 +225,10 @@ public class DdSdkImplementation: NSObject {
     public func setTrackingConsent(
         trackingConsent: NSString, resolve: @escaping RCTPromiseResolve, reject: @escaping RCTPromiseReject
     ) {
-        Datadog.set(trackingConsent: (trackingConsent as NSString?).asTrackingConsent())
+        Datadog.set(
+            trackingConsent: (trackingConsent as NSString?).asTrackingConsent(),
+            in: DatadogSDKWrapper.shared.core
+        )
         resolve(nil)
     }
 
@@ -280,7 +287,7 @@ public class DdSdkImplementation: NSObject {
 
     @objc
     public func clearAllData(resolve: @escaping RCTPromiseResolve, reject: @escaping RCTPromiseReject) {
-        Datadog.clearAllData()
+        Datadog.clearAllData(in: DatadogSDKWrapper.shared.core)
         resolve(nil)
     }
 

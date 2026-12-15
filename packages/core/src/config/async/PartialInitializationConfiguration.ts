@@ -30,6 +30,7 @@ export type PartialInitializationConfiguration = {
     readonly uploadFrequency?: UploadFrequency;
     readonly batchSize?: BatchSize;
     readonly batchProcessingLevel?: BatchProcessingLevel;
+    readonly instanceName?: string;
     readonly rumConfiguration?: {
         readonly applicationId: string;
         readonly sessionSampleRate?: number;

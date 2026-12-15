@@ -27,6 +27,7 @@ import Foundation
 ///    - logsConfiguration: Configuration for the Logs feature module.
 ///    - traceConfiguration: Configuration for the Traces feature module.
 ///    - configurationForTelemetry: Additional configuration parameters used only for internal telemetry.
+///    - instanceName: Name of the Datadog SDK core instance used by the React Native SDK. `nil` uses the default instance.
 @objc(DdSdkConfiguration)
 public class DdSdkConfiguration: NSObject {
     public var additionalConfiguration: NSDictionary? = nil
@@ -44,6 +45,7 @@ public class DdSdkConfiguration: NSObject {
     public var logsConfiguration: LogsConfiguration? = nil
     public var traceConfiguration: TraceConfiguration? = nil
     public var configurationForTelemetry: ConfigurationForTelemetry? = nil
+    public var instanceName: String? = nil
 
     public init(
         additionalConfiguration: NSDictionary?,
@@ -60,7 +62,8 @@ public class DdSdkConfiguration: NSObject {
         rumConfiguration: RumConfiguration?,
         logsConfiguration: LogsConfiguration?,
         traceConfiguration: TraceConfiguration?,
-        configurationForTelemetry: ConfigurationForTelemetry?
+        configurationForTelemetry: ConfigurationForTelemetry?,
+        instanceName: String? = nil
     ) {
         self.additionalConfiguration = additionalConfiguration
         self.clientToken = clientToken
@@ -77,6 +80,7 @@ public class DdSdkConfiguration: NSObject {
         self.logsConfiguration = logsConfiguration
         self.traceConfiguration = traceConfiguration
         self.configurationForTelemetry = configurationForTelemetry
+        self.instanceName = instanceName
     }
 }
 

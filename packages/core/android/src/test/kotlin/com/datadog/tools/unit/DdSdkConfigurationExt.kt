@@ -37,6 +37,8 @@ fun DdSdkConfiguration.toReadableJavaOnlyMap(): ReadableMap {
     map["batchProcessingLevel"] =
         batchProcessingLevel ?: BatchProcessingLevel.MEDIUM.toString()
 
+    instanceName?.let { map["instanceName"] = it }
+
     proxyConfiguration?.let { proxyPair ->
         map["proxyConfiguration"] = proxyPair.toReadableMap()
     }

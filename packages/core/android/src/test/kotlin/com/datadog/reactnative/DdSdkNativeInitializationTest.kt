@@ -16,6 +16,7 @@ import fr.xgouchet.elmyr.junit5.ForgeConfiguration
 import fr.xgouchet.elmyr.junit5.ForgeExtension
 import java.net.InetSocketAddress
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -78,6 +79,13 @@ internal class DdSdkNativeInitializationTest {
 
         DdSdkSessionStartedListener.invalidate()
         DdSdkSessionStartedListener.resetIsRnSdkInitialized()
+    }
+
+    @AfterEach
+    fun `tear down`() {
+        DatadogSDKWrapperStorage.instanceName = null
+        DatadogSDKWrapperStorage.hasInitializedCore = false
+        DatadogSDKWrapperStorage.isInstanceResolved = false
     }
 
     // region getConfigurationFromJSONFile

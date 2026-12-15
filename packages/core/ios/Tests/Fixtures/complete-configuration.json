@@ -3,6 +3,7 @@
     "configuration": {
         "env": "fake-env",
         "clientToken": "fake-client-token",
+        "instanceName": "fake-instance",
         "trackingConsent": "NOT_GRANTED",
         "service": "my.app",
         "verbosity": "WARN",

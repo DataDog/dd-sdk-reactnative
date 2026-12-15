@@ -6,6 +6,9 @@
 
 package com.datadog.reactnative
 
+import com.datadog.android.Datadog
+import com.datadog.android.api.SdkCore
+import com.datadog.android.trace.GlobalDatadogTracer
 import com.datadog.android.trace.api.scope.DatadogScope
 import com.datadog.android.trace.api.span.DatadogSpan
 import com.datadog.android.trace.api.span.DatadogSpanBuilder
@@ -29,6 +32,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.extension.Extensions
 import org.mockito.Mock
+import org.mockito.Mockito
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.junit.jupiter.MockitoSettings
 import org.mockito.kotlin.any
@@ -112,11 +116,66 @@ internal class DdTraceTest {
         whenever(mockTracer.activateSpan(mockSpan)) doReturn mockScope
 
         testedTrace = DdTraceImplementation(tracerProvider = { mockTracer })
+        DatadogSDKWrapperStorage.isInstanceResolved = true
     }
 
     @AfterEach
     fun `tear down`() {
         GlobalState.globalAttributes.clear()
+        GlobalDatadogTracer.clear()
+        DatadogSDKWrapperStorage.instanceName = null
+        DatadogSDKWrapperStorage.isInstanceResolved = false
+    }
+
+    @Test
+    fun `M use the global tracer W startSpan() {default instance}`() {
+        // Given
+        GlobalDatadogTracer.registerIfAbsent(mockTracer)
+        val datadogMock = Mockito.mockStatic(Datadog::class.java)
+        try {
+            datadogMock.`when`<SdkCore> { Datadog.getInstance(null) }.thenReturn(mock<SdkCore>())
+
+            // When
+            DdTraceImplementation().startSpan(
+                fakeOperation,
+                emptyMap<String, Any>().toReadableMap(),
+                fakeTimestamp,
+                mockPromise
+            )
+
+            // Then
+            verify(mockTracer).buildSpan(fakeOperation)
+        } finally {
+            datadogMock.close()
+        }
+    }
+
+    @Test
+    fun `M not use the global tracer W startSpan() {named instance}`(
+        @StringForgery instanceName: String
+    ) {
+        // Given
+        GlobalDatadogTracer.registerIfAbsent(mockTracer)
+        DatadogSDKWrapperStorage.instanceName = instanceName
+        val datadogMock = Mockito.mockStatic(Datadog::class.java)
+        try {
+            datadogMock.`when`<SdkCore> { Datadog.getInstance(instanceName) }
+                .thenReturn(mock<SdkCore>())
+
+            // When
+            DdTraceImplementation().startSpan(
+                fakeOperation,
+                emptyMap<String, Any>().toReadableMap(),
+                fakeTimestamp,
+                mockPromise
+            )
+
+            // Then
+            verify(mockTracer, never()).buildSpan(any())
+            assertThat(GlobalDatadogTracer.get()).isSameAs(mockTracer)
+        } finally {
+            datadogMock.close()
+        }
     }
 
     @Test

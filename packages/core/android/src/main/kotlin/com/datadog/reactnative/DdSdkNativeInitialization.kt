@@ -9,7 +9,6 @@ package com.datadog.reactnative
 import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
-import com.datadog.android.Datadog
 import com.datadog.android.DatadogSite
 import com.datadog.android.core.configuration.BatchProcessingLevel
 import com.datadog.android.core.configuration.BatchSize
@@ -50,6 +49,14 @@ class DdSdkNativeInitialization internal constructor(
 ) {
     @Suppress("CyclomaticComplexMethod")
     internal fun initialize(ddSdkConfiguration: DdSdkConfiguration, isCalledFromJs: Boolean = true) {
+        // Keep the instance the React Native SDK already runs, so that a second initialization
+        // (for example from JS after `initFromNative`) never switches to another instance.
+        if (!DatadogSDKWrapperStorage.isCoreBound()) {
+            DatadogSDKWrapperStorage.instanceName =
+                ddSdkConfiguration.instanceName?.takeIf { it.isNotEmpty() }
+        }
+        DatadogSDKWrapperStorage.isInstanceResolved = true
+
         val sdkConfiguration = buildSdkConfiguration(ddSdkConfiguration)
         val trackingConsent = buildTrackingConsent(ddSdkConfiguration.trackingConsent)
         var rumConfiguration: RumConfiguration? = null
@@ -88,19 +95,19 @@ class DdSdkNativeInitialization internal constructor(
         datadog.initialize(appContext, sdkConfiguration, trackingConsent)
 
         if (rumConfiguration != null) {
-            Rum.enable(rumConfiguration, Datadog.getInstance())
+            Rum.enable(rumConfiguration, DatadogSDKWrapperStorage.getSdkCore())
         }
 
         if (logsConfiguration != null) {
-            Logs.enable(logsConfiguration, Datadog.getInstance())
+            Logs.enable(logsConfiguration, DatadogSDKWrapperStorage.getSdkCore())
         }
 
         if (traceConfiguration != null) {
-            Trace.enable(traceConfiguration, Datadog.getInstance())
+            Trace.enable(traceConfiguration, DatadogSDKWrapperStorage.getSdkCore())
         }
 
         if (nativeCrashReportEnabled) {
-            NdkCrashReports.enable()
+            NdkCrashReports.enable(DatadogSDKWrapperStorage.getSdkCore())
         }
     }
 

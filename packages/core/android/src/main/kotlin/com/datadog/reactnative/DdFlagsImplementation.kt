@@ -6,7 +6,6 @@
 
 package com.datadog.reactnative
 
-import com.datadog.android.Datadog
 import com.datadog.android.api.InternalLogger
 import com.datadog.android.api.SdkCore
 import com.datadog.android.flags.EvaluationContextCallback
@@ -31,7 +30,7 @@ class DdFlagsImplementation(
     private val clients: MutableMap<String, FlagsClient> = mutableMapOf()
 
     private val sdkCore: SdkCore
-        get() = sdkCoreOverride ?: Datadog.getInstance()
+        get() = sdkCoreOverride ?: DatadogSDKWrapperStorage.getSdkCore()
 
     /**
      * Enable the Flags feature with the provided configuration.

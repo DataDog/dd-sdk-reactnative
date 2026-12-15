@@ -62,6 +62,15 @@ export interface CoreConfigurationOptions {
     batchProcessingLevel?: BatchProcessingLevel;
 
     /**
+     * Name of the Datadog SDK core instance used by the React Native SDK.
+     * Set it when the app embeds this SDK next to another Datadog SDK setup
+     * (for example a brownfield host app that also initializes the native Datadog SDK),
+     * so that each setup sends its data with its own instance.
+     * When not set, the default instance is used.
+     */
+    instanceName?: string;
+
+    /**
      * Logs feature configuration.
      */
     logsConfiguration?: LogsConfigurationType;

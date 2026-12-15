@@ -64,8 +64,10 @@ internal class DdFlagsImplementationTest {
         val datadogMock = Mockito.mockStatic(Datadog::class.java)
         val flagsMock = Mockito.mockStatic(Flags::class.java)
 
+        DatadogSDKWrapperStorage.isInstanceResolved = true
+
         try {
-            datadogMock.`when`<SdkCore> { Datadog.getInstance() }.thenAnswer { currentCore }
+            datadogMock.`when`<SdkCore> { Datadog.getInstance(null) }.thenAnswer { currentCore }
             flagsMock.`when`<Unit> { Flags.enable(any<FlagsConfiguration>(), any()) }.then { }
             val testedImplementation = DdFlagsImplementation()
             currentCore = initializedCore
@@ -79,6 +81,7 @@ internal class DdFlagsImplementationTest {
         } finally {
             flagsMock.close()
             datadogMock.close()
+            DatadogSDKWrapperStorage.isInstanceResolved = false
         }
     }
 

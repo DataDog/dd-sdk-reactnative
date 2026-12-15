@@ -6,7 +6,6 @@
 
 package com.datadog.reactnative
 
-import com.datadog.android.Datadog
 import com.datadog.android.trace.DatadogTracing
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReadableMap
@@ -21,9 +20,15 @@ import java.util.concurrent.TimeUnit
  */
 class DdTraceImplementation(
     private val tracerProvider: () -> DatadogTracer = {
-        val tracer = DatadogTracing.newTracerBuilder(Datadog.getInstance()).build()
-        GlobalDatadogTracer.registerIfAbsent(tracer)
-        GlobalDatadogTracer.get()
+        val tracer = DatadogTracing.newTracerBuilder(DatadogSDKWrapperStorage.getSdkCore()).build()
+        if (DatadogSDKWrapperStorage.instanceName == null) {
+            GlobalDatadogTracer.registerIfAbsent(tracer)
+            GlobalDatadogTracer.get()
+        } else {
+            // The global tracer is shared by the whole process and can belong to another core:
+            // a named instance keeps its own tracer and leaves the global one alone.
+            tracer
+        }
     }
 ) {
     private val spanMap: MutableMap<String, DatadogSpan> = mutableMapOf()

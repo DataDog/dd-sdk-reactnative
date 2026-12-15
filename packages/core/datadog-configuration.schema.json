@@ -131,6 +131,10 @@
                         "US2_FED"
                     ]
                 },
+                "instanceName": {
+                    "description": "Name of the Datadog SDK core instance used by the React Native SDK. Set it when the app embeds this SDK next to another Datadog SDK setup. When not set, the default instance is used.",
+                    "type": "string"
+                },
                 "firstPartyHosts": {
                     "description": "List of your backends hosts to enable tracing with.",
                     "type": "array",

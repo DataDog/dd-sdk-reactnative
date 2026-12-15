@@ -183,6 +183,9 @@ internal class DdSdkTest {
     @AfterEach
     fun `tear down`() {
         GlobalState.globalAttributes.clear()
+        DatadogSDKWrapperStorage.instanceName = null
+        DatadogSDKWrapperStorage.hasInitializedCore = false
+        DatadogSDKWrapperStorage.isInstanceResolved = false
     }
 
     // region initialize / nativeCrashReportEnabled
@@ -2265,6 +2268,184 @@ internal class DdSdkTest {
                         expectedBatchSize
                     )
                 }
+        } finally {
+            rumMock.close()
+            logsMock.close()
+            traceMock.close()
+        }
+    }
+
+    @Test
+    fun `𝕄 use the default instance 𝕎 initialize() {no instanceName}`() {
+        // Given
+        val bridgeConfiguration = fakeConfiguration.copy(instanceName = null)
+
+        val rumMock = org.mockito.Mockito.mockStatic(Rum::class.java)
+        val traceMock = org.mockito.Mockito.mockStatic(Trace::class.java)
+        val logsMock = org.mockito.Mockito.mockStatic(Logs::class.java)
+
+        try {
+            rumMock.`when`<Unit> { Rum.enable(any(), any()) }.then { }
+            logsMock.`when`<Unit> { Logs.enable(any(), any()) }.then { }
+            traceMock.`when`<Unit> { Trace.enable(any(), any()) }.then { }
+
+            // When
+            testedBridgeSdk.initialize(bridgeConfiguration.toReadableJavaOnlyMap(), mockPromise)
+
+            // Then
+            assertThat(DatadogSDKWrapperStorage.instanceName).isNull()
+            verify(mockDatadog).initialize(same(mockContext), any(), any())
+        } finally {
+            rumMock.close()
+            logsMock.close()
+            traceMock.close()
+        }
+    }
+
+    @Test
+    fun `𝕄 use the named instance 𝕎 initialize() {instanceName}`(
+        @StringForgery instanceName: String
+    ) {
+        // Given
+        val bridgeConfiguration = fakeConfiguration.copy(instanceName = instanceName)
+
+        val rumMock = org.mockito.Mockito.mockStatic(Rum::class.java)
+        val traceMock = org.mockito.Mockito.mockStatic(Trace::class.java)
+        val logsMock = org.mockito.Mockito.mockStatic(Logs::class.java)
+
+        try {
+            rumMock.`when`<Unit> { Rum.enable(any(), any()) }.then { }
+            logsMock.`when`<Unit> { Logs.enable(any(), any()) }.then { }
+            traceMock.`when`<Unit> { Trace.enable(any(), any()) }.then { }
+
+            // When
+            testedBridgeSdk.initialize(bridgeConfiguration.toReadableJavaOnlyMap(), mockPromise)
+
+            // Then
+            assertThat(DatadogSDKWrapperStorage.instanceName).isEqualTo(instanceName)
+            verify(mockDatadog).initialize(same(mockContext), any(), any())
+        } finally {
+            rumMock.close()
+            logsMock.close()
+            traceMock.close()
+        }
+    }
+
+    @Test
+    fun `𝕄 enable features on the named instance 𝕎 initialize() {instanceName}`(
+        @StringForgery instanceName: String
+    ) {
+        // Given
+        val bridgeConfiguration = fakeConfiguration.copy(
+            instanceName = instanceName,
+            rumConfiguration = fakeConfiguration.rumConfiguration?.copy(
+                nativeCrashReportEnabled = true
+            )
+        )
+        val namedCore = mock<com.datadog.android.api.SdkCore>()
+
+        val datadogMock = org.mockito.Mockito.mockStatic(com.datadog.android.Datadog::class.java)
+        val ndkMock = org.mockito.Mockito.mockStatic(
+            com.datadog.android.ndk.NdkCrashReports::class.java
+        )
+        val rumMock = org.mockito.Mockito.mockStatic(Rum::class.java)
+        val traceMock = org.mockito.Mockito.mockStatic(Trace::class.java)
+        val logsMock = org.mockito.Mockito.mockStatic(Logs::class.java)
+
+        try {
+            datadogMock.`when`<com.datadog.android.api.SdkCore> {
+                com.datadog.android.Datadog.getInstance(instanceName)
+            }.thenReturn(namedCore)
+            rumMock.`when`<Unit> { Rum.enable(any(), any()) }.then { }
+            logsMock.`when`<Unit> { Logs.enable(any(), any()) }.then { }
+            traceMock.`when`<Unit> { Trace.enable(any(), any()) }.then { }
+            ndkMock.`when`<Unit> {
+                com.datadog.android.ndk.NdkCrashReports.enable(any())
+            }.then { }
+
+            // When
+            testedBridgeSdk.initialize(bridgeConfiguration.toReadableJavaOnlyMap(), mockPromise)
+
+            // Then
+            rumMock.verify { Rum.enable(any(), same(namedCore)) }
+            logsMock.verify { Logs.enable(any(), same(namedCore)) }
+            traceMock.verify { Trace.enable(any(), same(namedCore)) }
+            ndkMock.verify { com.datadog.android.ndk.NdkCrashReports.enable(same(namedCore)) }
+        } finally {
+            ndkMock.close()
+            datadogMock.close()
+            rumMock.close()
+            logsMock.close()
+            traceMock.close()
+        }
+    }
+
+    @Test
+    fun `𝕄 keep the running named instance 𝕎 initialize() {second call without instanceName}`(
+        @StringForgery instanceName: String
+    ) {
+        // Given
+        DatadogSDKWrapperStorage.instanceName = instanceName
+        DatadogSDKWrapperStorage.hasInitializedCore = true
+        val bridgeConfiguration = fakeConfiguration.copy(instanceName = null)
+        val namedCore = mock<com.datadog.android.api.SdkCore>()
+
+        val datadogMock = org.mockito.Mockito.mockStatic(com.datadog.android.Datadog::class.java)
+        val ndkMock = org.mockito.Mockito.mockStatic(
+            com.datadog.android.ndk.NdkCrashReports::class.java
+        )
+        val rumMock = org.mockito.Mockito.mockStatic(Rum::class.java)
+        val traceMock = org.mockito.Mockito.mockStatic(Trace::class.java)
+        val logsMock = org.mockito.Mockito.mockStatic(Logs::class.java)
+
+        try {
+            datadogMock.`when`<Boolean> {
+                com.datadog.android.Datadog.isInitialized(instanceName)
+            }.thenReturn(true)
+            datadogMock.`when`<com.datadog.android.api.SdkCore> {
+                com.datadog.android.Datadog.getInstance(instanceName)
+            }.thenReturn(namedCore)
+            ndkMock.`when`<Unit> {
+                com.datadog.android.ndk.NdkCrashReports.enable(any())
+            }.then { }
+            rumMock.`when`<Unit> { Rum.enable(any(), any()) }.then { }
+            logsMock.`when`<Unit> { Logs.enable(any(), any()) }.then { }
+            traceMock.`when`<Unit> { Trace.enable(any(), any()) }.then { }
+
+            // When
+            testedBridgeSdk.initialize(bridgeConfiguration.toReadableJavaOnlyMap(), mockPromise)
+
+            // Then
+            assertThat(DatadogSDKWrapperStorage.instanceName).isEqualTo(instanceName)
+            rumMock.verify { Rum.enable(any(), same(namedCore)) }
+        } finally {
+            ndkMock.close()
+            datadogMock.close()
+            rumMock.close()
+            logsMock.close()
+            traceMock.close()
+        }
+    }
+
+    @Test
+    fun `𝕄 use the default instance 𝕎 initialize() {empty instanceName}`() {
+        // Given
+        val bridgeConfiguration = fakeConfiguration.copy(instanceName = "")
+
+        val rumMock = org.mockito.Mockito.mockStatic(Rum::class.java)
+        val traceMock = org.mockito.Mockito.mockStatic(Trace::class.java)
+        val logsMock = org.mockito.Mockito.mockStatic(Logs::class.java)
+
+        try {
+            rumMock.`when`<Unit> { Rum.enable(any(), any()) }.then { }
+            logsMock.`when`<Unit> { Logs.enable(any(), any()) }.then { }
+            traceMock.`when`<Unit> { Trace.enable(any(), any()) }.then { }
+
+            // When
+            testedBridgeSdk.initialize(bridgeConfiguration.toReadableJavaOnlyMap(), mockPromise)
+
+            // Then
+            assertThat(DatadogSDKWrapperStorage.instanceName).isNull()
         } finally {
             rumMock.close()
             logsMock.close()

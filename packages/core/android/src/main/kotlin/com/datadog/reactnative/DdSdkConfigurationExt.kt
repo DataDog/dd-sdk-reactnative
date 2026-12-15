@@ -84,7 +84,8 @@ internal fun ReadableMap.asDdSdkConfiguration(): DdSdkConfiguration {
         rumConfiguration = rumConfiguration,
         logsConfiguration = logsConfiguration,
         traceConfiguration = traceConfiguration,
-        configurationForTelemetry = configurationForTelemetry
+        configurationForTelemetry = configurationForTelemetry,
+        instanceName = getString("instanceName")
     )
 }
 
@@ -236,7 +237,8 @@ internal fun JSONDdSdkConfiguration.asDdSdkConfiguration(): DdSdkConfiguration {
         rumConfiguration = rumConfiguration,
         logsConfiguration = logsConfiguration,
         traceConfiguration = traceConfiguration,
-        configurationForTelemetry = null
+        configurationForTelemetry = null,
+        instanceName = this.instanceName
     )
 }
 
@@ -300,6 +302,7 @@ internal fun DdSdkConfiguration.toReadableMap(): ReadableMap {
     map.putString("uploadFrequency", uploadFrequency.toString())
     map.putString("batchSize", batchSize.toString())
     map.putString("batchProcessingLevel", batchProcessingLevel.toString())
+    instanceName?.let { map.putString("instanceName", it) }
     additionalConfiguration?.let { map.putMap("additionalConfiguration", it.toWritableMap()) }
     proxyConfiguration?.let { (proxy, authenticator) ->
         val proxyMap = WritableNativeMap()

@@ -39,6 +39,8 @@ extension NSDictionary {
         let proxyConfigurationDict = self["proxyConfiguration"] as? NSDictionary
         let proxyConfiguration = proxyConfigurationDict?.asProxyConfiguration()
 
+        let instanceName = self["instanceName"] as? String
+
 
         // MARK: - RUM configuration
 
@@ -173,7 +175,8 @@ extension NSDictionary {
             rumConfiguration: rumConfiguration,
             logsConfiguration: logsConfiguration,
             traceConfiguration: traceConfiguration,
-            configurationForTelemetry: configurationForTelemetry
+            configurationForTelemetry: configurationForTelemetry,
+            instanceName: instanceName
         )
     }
 
@@ -332,6 +335,8 @@ extension Dictionary where Key == String, Value == AnyObject {
         let proxyDict = configuration["proxyConfiguration"] as? NSDictionary
         let proxyConfiguration = proxyDict?.asProxyConfiguration()
 
+        let instanceName = configuration["instanceName"] as? String
+
         // MARK: - RUM configuration
 
         let rumDict = configuration["rumConfiguration"] as? [String: Any?]
@@ -469,7 +474,8 @@ extension Dictionary where Key == String, Value == AnyObject {
             rumConfiguration: rumConfiguration,
             logsConfiguration: logsConfiguration,
             traceConfiguration: traceConfiguration,
-            configurationForTelemetry: configurationForTelemetry
+            configurationForTelemetry: configurationForTelemetry,
+            instanceName: instanceName
         )
     }
 }

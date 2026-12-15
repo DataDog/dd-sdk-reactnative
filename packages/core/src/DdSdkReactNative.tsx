@@ -491,7 +491,8 @@ export class DdSdkReactNative {
                     .version,
                 // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
                 reactVersion: require('react/package.json').version
-            }
+            },
+            configuration.instanceName
         );
     };
 

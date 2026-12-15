@@ -7,10 +7,10 @@
 package com.datadog.reactnative.sessionreplay
 
 import android.annotation.SuppressLint
-import com.datadog.android.Datadog
 import com.datadog.android.api.feature.FeatureSdkCore
 import com.datadog.android.sessionreplay.SessionReplayConfiguration
 import com.datadog.android.sessionreplay._SessionReplayInternalProxy
+import com.datadog.reactnative.DatadogSDKWrapperStorage
 import com.datadog.reactnative.HeatmapActionHandler
 import com.datadog.reactnative.sessionreplay.utils.text.TextViewUtils
 import com.facebook.react.bridge.Promise
@@ -47,7 +47,7 @@ class DdSessionReplayImplementation(
         androidAdaptiveCaptureSchedulingEnabled: Boolean,
         promise: Promise
     ) {
-        val sdkCore = Datadog.getInstance() as FeatureSdkCore
+        val sdkCore = DatadogSDKWrapperStorage.getSdkCore() as FeatureSdkCore
         val logger = sdkCore.internalLogger
         val textViewUtils = TextViewUtils.create(reactContext, logger)
         val internalCallback = ReactNativeInternalCallback(reactContext)
@@ -78,7 +78,7 @@ class DdSessionReplayImplementation(
      */
     fun startRecording(promise: Promise) {
         sessionReplayProvider().startRecording(
-            Datadog.getInstance() as FeatureSdkCore
+            DatadogSDKWrapperStorage.getSdkCore() as FeatureSdkCore
         )
         promise.resolve(null)
     }
@@ -88,7 +88,7 @@ class DdSessionReplayImplementation(
      */
     fun stopRecording(promise: Promise) {
         sessionReplayProvider().stopRecording(
-            Datadog.getInstance() as FeatureSdkCore
+            DatadogSDKWrapperStorage.getSdkCore() as FeatureSdkCore
         )
         promise.resolve(null)
     }
