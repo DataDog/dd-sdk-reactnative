@@ -23,8 +23,16 @@ export interface FlagCacheEntry {
     serialId?: string;
 }
 
+export type EvaluationContextWarning =
+    | 'invalid targeting key'
+    | 'non-primitive attribute';
+
 export const processEvaluationContext = (
-    context: EvaluationContext
+    context: EvaluationContext,
+    onWarning: (
+        reason: EvaluationContextWarning,
+        message: string
+    ) => void = logContextWarning
 ): EvaluationContext => {
     let { targetingKey } = context;
 
@@ -32,9 +40,9 @@ export const processEvaluationContext = (
     // not affect validation or cause a fallback to a lower-precedence user's identity.
     // Both online and offline clients share this boundary; native calls require a string.
     if (typeof targetingKey !== 'string') {
-        InternalLog.log(
-            "The evaluation context targetingKey is not a string. Using the anonymous subject ('') instead.",
-            SdkVerbosity.WARN
+        onWarning(
+            'invalid targeting key',
+            "The evaluation context targetingKey is not a string. Using the anonymous subject ('') instead."
         );
         targetingKey = '';
     }
@@ -57,9 +65,9 @@ export const processEvaluationContext = (
             value === null;
 
         if (!isPrimitiveValue) {
-            InternalLog.log(
-                `Non-primitive context value under "${key}" is not supported. Omitting this attribute from the evaluation context.`,
-                SdkVerbosity.WARN
+            onWarning(
+                'non-primitive attribute',
+                `Non-primitive context value under "${key}" is not supported. Omitting this attribute from the evaluation context.`
             );
 
             continue;
@@ -77,3 +85,10 @@ export const processEvaluationContext = (
         attributes: Object.fromEntries(attributes)
     };
 };
+
+function logContextWarning(
+    _reason: EvaluationContextWarning,
+    message: string
+): void {
+    InternalLog.log(message, SdkVerbosity.WARN);
+}
