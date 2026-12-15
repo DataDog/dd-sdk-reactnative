@@ -45,7 +45,9 @@ describe('SDK wrappers are import-safe', () => {
         '../rum/DdRum',
         '../logs/DdLogs',
         '../trace/DdTrace',
-        '../flags/DdFlags'
+        '../flags/DdFlags',
+        '../config/remoteConfiguration/RemoteConfigurationState',
+        '../config/remoteConfiguration/applyRemoteConfiguration'
     ])('importing %s performs no native lookup', modulePath => {
         expect(requireCountingLookups(modulePath).lookups).toEqual([]);
     });
