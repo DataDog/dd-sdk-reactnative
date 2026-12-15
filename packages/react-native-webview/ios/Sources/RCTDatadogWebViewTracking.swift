@@ -30,7 +30,9 @@ import DatadogSDKReactNativeWebViewView
         guard !webView.isTrackingEnabled else { return }
 
         if DatadogSDKWrapper.shared.isInitialized {
-            enableWebViewTracking(webView: webView, allowedHosts: allowedHosts, core: DatadogSDKWrapper.shared.core)
+            enableAfterPropUpdates(webView: webView) { webView in
+                self.enableWebViewTracking(webView: webView, allowedHosts: allowedHosts, core: DatadogSDKWrapper.shared.core)
+            }
             return
         }
 
@@ -47,7 +49,21 @@ import DatadogSDKReactNativeWebViewView
         }
         // Initialization can complete between the check above and the listener registration.
         if DatadogSDKWrapper.shared.isInitialized {
-            enablePendingWebViewTracking(webView: webView, core: DatadogSDKWrapper.shared.core)
+            enableAfterPropUpdates(webView: webView) { webView in
+                self.enablePendingWebViewTracking(webView: webView, core: DatadogSDKWrapper.shared.core)
+            }
+        }
+    }
+
+    /// `enable` runs from a prop setter: a later setter of the same update (for example
+    /// `injectedJavaScriptBeforeContentLoaded`) can reset the user scripts, so install tracking after it.
+    private func enableAfterPropUpdates(
+        webView: RCTDatadogTrackableWebView,
+        _ block: @escaping (RCTDatadogTrackableWebView) -> Void
+    ) {
+        DispatchQueue.main.async { [weak webView] in
+            guard let webView = webView else { return }
+            block(webView)
         }
     }
 
@@ -67,8 +83,8 @@ import DatadogSDKReactNativeWebViewView
         guard let wkWebView = webView.getWKWebView() else {
             return
         }
-        // Runs on the main queue (`enable` and the initialization listener both use it): install the
-        // script now, so that no navigation starts before it.
+        // Runs on the main queue, after the prop updates: install the script now, so that no navigation
+        // starts before it.
         guard !webView.isTrackingEnabled else { return }
         WebViewTracking.enable(webView: wkWebView, hosts: allowedHosts, in: core)
         webView.isTrackingEnabled = true
