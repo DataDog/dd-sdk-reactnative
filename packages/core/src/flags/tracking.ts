@@ -10,7 +10,7 @@ import type { DdNativeFlagsType } from '../nativeModulesTypes';
 import { getNativeDdFlags } from '../specs/NativeDdFlags';
 
 import { processEvaluationContext } from './internal';
-import type { FlagCacheEntry } from './internal';
+import type { EvaluationContextWarning, FlagCacheEntry } from './internal';
 import type { EvaluationContext } from './types';
 
 type FlagTrackingAssignment = Pick<
@@ -22,7 +22,7 @@ type TrackingFailure =
     | 'missing native module'
     | 'unsupported native method'
     | 'native call failed';
-const reportedFailures = new Set<string>();
+const reportedWarnings = new Set<string>();
 
 /** @internal Used by the matching-version OpenFeature tracking hooks. */
 export function __ddTrackFlagExposure(
@@ -31,7 +31,7 @@ export function __ddTrackFlagExposure(
     flag: FlagTrackingAssignment,
     context: EvaluationContext
 ): void {
-    const captured = processEvaluationContext(context);
+    const captured = processEvaluationContext(context, logContextWarning);
     submit('trackExposure', native =>
         native.trackExposure(
             clientName,
@@ -50,7 +50,7 @@ export function __ddTrackFlagRumEvaluation(
     variant: string,
     context: EvaluationContext
 ): void {
-    const captured = processEvaluationContext(context);
+    const captured = processEvaluationContext(context, logContextWarning);
     submit('trackRumEvaluation', native =>
         native.trackRumEvaluation(
             clientName,
@@ -91,20 +91,31 @@ function logTrackingFailure(
     error?: unknown
 ): void {
     const failure = `${method}: ${reason}`;
+    logWarningOnce(failure, () => {
+        const detail = error instanceof Error ? `: ${error.message}` : '';
+        return `Unable to submit flag tracking (${failure})${detail}. Ensure the native SDK supports the tracking hooks and Flags is enabled.`;
+    });
+}
+
+function logContextWarning(
+    reason: EvaluationContextWarning,
+    message: string
+): void {
+    // Bound diagnostics by category, not by application-controlled attribute names.
+    logWarningOnce(`context: ${reason}`, () => message);
+}
+
+function logWarningOnce(reason: string, message: () => string): void {
     if (
         InternalLog.verbosity === undefined ||
         InternalLog.verbosity === SdkVerbosity.ERROR ||
-        reportedFailures.has(failure)
+        reportedWarnings.has(reason)
     ) {
         return;
     }
     try {
-        const detail = error instanceof Error ? `: ${error.message}` : '';
-        InternalLog.log(
-            `Unable to submit flag tracking (${failure})${detail}. Ensure the native SDK supports the tracking hooks and Flags is enabled.`,
-            SdkVerbosity.WARN
-        );
-        reportedFailures.add(failure);
+        InternalLog.log(message(), SdkVerbosity.WARN);
+        reportedWarnings.add(reason);
     } catch {
         // Diagnostics must not interrupt evaluation or reject native delivery promises.
     }
