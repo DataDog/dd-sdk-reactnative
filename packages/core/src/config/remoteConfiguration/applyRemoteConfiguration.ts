@@ -58,7 +58,7 @@ const defineValue = (target: object, key: string, value: unknown) => {
     });
 };
 
-const cloneWithPrototype = <T extends object>(source: T): T => {
+export const cloneWithPrototype = <T extends object>(source: T): T => {
     const copy = Object.create(Object.getPrototypeOf(source));
     for (const key of Object.keys(source)) {
         defineValue(copy, key, (source as Record<string, unknown>)[key]);
