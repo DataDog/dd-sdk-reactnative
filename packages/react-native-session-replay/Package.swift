@@ -30,7 +30,7 @@ import PackageDescription
 //   module, so its .mm files go through DdPrivacyOverriderWrapper.
 
 // /!\ Keep this version in sync with DatadogSDKReactNativeSessionReplay.podspec.
-let datadogIOSVersion: Version = "3.21.0"
+let datadogIOSVersion: Version = "3.22.0"
 
 let reactHeaders: [Target.Dependency] = [
     .product(name: "ReactHeaders", package: "ReactNative"),

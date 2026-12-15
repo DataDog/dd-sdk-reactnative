@@ -28,7 +28,7 @@ import PackageDescription
 // module. DdSdk, which the Objective-C setup calls, is in the DatadogSDKReactNativeBridge module.
 
 // /!\ Keep this version in sync with DatadogSDKReactNative.podspec.
-let datadogIOSVersion: Version = "3.21.0"
+let datadogIOSVersion: Version = "3.22.0"
 
 let reactHeaders: [Target.Dependency] = [
     .product(name: "ReactHeaders", package: "ReactNative"),

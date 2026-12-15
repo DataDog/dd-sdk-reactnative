@@ -33,7 +33,7 @@ import PackageDescription
 //   which is Objective-C (see DatadogSDKReactNativeWebViewSwiftBridge.h).
 
 // /!\ Keep this version in sync with DatadogSDKReactNativeWebView.podspec.
-let datadogIOSVersion: Version = "3.21.0"
+let datadogIOSVersion: Version = "3.22.0"
 
 let reactHeaders: [Target.Dependency] = [
     .product(name: "ReactHeaders", package: "ReactNative"),
