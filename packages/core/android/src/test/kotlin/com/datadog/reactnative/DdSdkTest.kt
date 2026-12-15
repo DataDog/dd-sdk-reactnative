@@ -3082,6 +3082,9 @@ internal class DdSdkTest {
         val rumConfigCaptor = argumentCaptor<RumConfiguration>()
         val logsConfigCaptor = argumentCaptor<LogsConfiguration>()
         val traceConfigCaptor = argumentCaptor<TraceConfiguration>()
+        val unflaggedResource = resourceEvent.copy(
+            context = ResourceEvent.Context(mutableMapOf())
+        )
 
         val rumMock = org.mockito.Mockito.mockStatic(Rum::class.java)
         val traceMock = org.mockito.Mockito.mockStatic(Trace::class.java)
@@ -3108,7 +3111,7 @@ internal class DdSdkTest {
                 .hasField("featureConfiguration") {
                     val resourceMapper = it
                         .getActualValue<EventMapper<ResourceEvent>>("resourceEventMapper")
-                    val notDroppedEvent = resourceMapper.map(resourceEvent)
+                    val notDroppedEvent = resourceMapper.map(unflaggedResource)
                     assertThat(notDroppedEvent).isNotNull
                 }
         } finally {
@@ -3127,7 +3130,9 @@ internal class DdSdkTest {
         val rumConfigCaptor = argumentCaptor<RumConfiguration>()
         val logsConfigCaptor = argumentCaptor<LogsConfiguration>()
         val traceConfigCaptor = argumentCaptor<TraceConfiguration>()
-        resourceEvent.context?.additionalProperties?.put("_dd.resource.drop_resource", true)
+        val flaggedResource = resourceEvent.copy(
+            context = ResourceEvent.Context(mutableMapOf("_dd.resource.drop_resource" to true))
+        )
 
         val rumMock = org.mockito.Mockito.mockStatic(Rum::class.java)
         val traceMock = org.mockito.Mockito.mockStatic(Trace::class.java)
@@ -3154,7 +3159,7 @@ internal class DdSdkTest {
                 .hasField("featureConfiguration") {
                     val resourceMapper = it
                         .getActualValue<EventMapper<ResourceEvent>>("resourceEventMapper")
-                    val droppedEvent = resourceMapper.map(resourceEvent)
+                    val droppedEvent = resourceMapper.map(flaggedResource)
                     assertThat(droppedEvent).isNull()
                 }
         } finally {
@@ -3177,6 +3182,9 @@ internal class DdSdkTest {
         val rumConfigCaptor = argumentCaptor<RumConfiguration>()
         val logsConfigCaptor = argumentCaptor<LogsConfiguration>()
         val traceConfigCaptor = argumentCaptor<TraceConfiguration>()
+        val unflaggedAction = actionEvent.copy(
+            context = ActionEvent.Context(mutableMapOf())
+        )
 
         val rumMock = org.mockito.Mockito.mockStatic(Rum::class.java)
         val traceMock = org.mockito.Mockito.mockStatic(Trace::class.java)
@@ -3203,7 +3211,7 @@ internal class DdSdkTest {
                 .hasField("featureConfiguration") {
                     val actionMapper = it
                         .getActualValue<EventMapper<ActionEvent>>("actionEventMapper")
-                    val notDroppedEvent = actionMapper.map(actionEvent)
+                    val notDroppedEvent = actionMapper.map(unflaggedAction)
                     assertThat(notDroppedEvent).isNotNull
                 }
         } finally {
@@ -3222,7 +3230,9 @@ internal class DdSdkTest {
         val rumConfigCaptor = argumentCaptor<RumConfiguration>()
         val logsConfigCaptor = argumentCaptor<LogsConfiguration>()
         val traceConfigCaptor = argumentCaptor<TraceConfiguration>()
-        actionEvent.context?.additionalProperties?.put("_dd.action.drop_action", true)
+        val flaggedAction = actionEvent.copy(
+            context = ActionEvent.Context(mutableMapOf("_dd.action.drop_action" to true))
+        )
 
         val rumMock = org.mockito.Mockito.mockStatic(Rum::class.java)
         val traceMock = org.mockito.Mockito.mockStatic(Trace::class.java)
@@ -3249,7 +3259,7 @@ internal class DdSdkTest {
                 .hasField("featureConfiguration") {
                     val actionMapper = it
                         .getActualValue<EventMapper<ActionEvent>>("actionEventMapper")
-                    val droppedEvent = actionMapper.map(actionEvent)
+                    val droppedEvent = actionMapper.map(flaggedAction)
                     assertThat(droppedEvent).isNull()
                 }
         } finally {
