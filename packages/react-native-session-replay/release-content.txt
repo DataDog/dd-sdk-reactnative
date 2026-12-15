@@ -1,4 +1,5 @@
 package/DatadogSDKReactNativeSessionReplay.podspec
+package/Package.swift
 package/README.md
 package/android/build.gradle
 package/android/consumer-proguard-rules.pro
@@ -15,6 +16,8 @@ package/android/src/main/kotlin/com/datadog/reactnative/sessionreplay/TextProper
 package/android/src/main/kotlin/com/datadog/reactnative/sessionreplay/extensions/BitmapExt.kt
 package/android/src/main/kotlin/com/datadog/reactnative/sessionreplay/extensions/ReactDrawablesExt.kt
 package/android/src/main/kotlin/com/datadog/reactnative/sessionreplay/mappers/DefaultMapper.kt
+package/android/src/main/kotlin/com/datadog/reactnative/sessionreplay/mappers/PreparedLayoutTextViewMapper.kt
+package/android/src/main/kotlin/com/datadog/reactnative/sessionreplay/mappers/PreparedTextLayoutReader.kt
 package/android/src/main/kotlin/com/datadog/reactnative/sessionreplay/mappers/ReactEditTextMapper.kt
 package/android/src/main/kotlin/com/datadog/reactnative/sessionreplay/mappers/ReactNativeImageViewMapper.kt
 package/android/src/main/kotlin/com/datadog/reactnative/sessionreplay/mappers/ReactTextMapper.kt
@@ -52,6 +55,8 @@ package/android/src/test/kotlin/com/datadog/reactnative/sessionreplay/DdSessionR
 package/android/src/test/kotlin/com/datadog/reactnative/sessionreplay/DdSessionReplayTest.kt
 package/android/src/test/kotlin/com/datadog/reactnative/sessionreplay/ReactNativeSessionReplayExtensionSupportTest.kt
 package/android/src/test/kotlin/com/datadog/reactnative/sessionreplay/extensions/ReactDrawablesExtTest.kt
+package/android/src/test/kotlin/com/datadog/reactnative/sessionreplay/mappers/PreparedLayoutTextViewMapperTest.kt
+package/android/src/test/kotlin/com/datadog/reactnative/sessionreplay/mappers/PreparedTextLayoutReaderTest.kt
 package/android/src/test/kotlin/com/datadog/reactnative/sessionreplay/mappers/ReactViewGroupMapperTest.kt
 package/android/src/test/kotlin/com/datadog/reactnative/sessionreplay/mappers/SvgViewMapperTest.kt
 package/android/src/test/kotlin/com/datadog/reactnative/sessionreplay/resources/ReactDrawableCopierTest.kt
@@ -73,12 +78,16 @@ package/assets/assets.json
 package/ios/DatadogSDKReactNativeSessionReplay.xcodeproj/project.pbxproj
 package/ios/DatadogSDKReactNativeSessionReplay.xcodeproj/project.xcworkspace/contents.xcworkspacedata
 package/ios/Sources/DatadogSDKReactNativeSessionReplay.h
+package/ios/Sources/DatadogSDKReactNativeSessionReplaySwiftBridge.h
 package/ios/Sources/DdPrivacyOverrider.swift
+package/ios/Sources/DdPrivacyOverriderWrapper.h
+package/ios/Sources/DdPrivacyOverriderWrapper.m
 package/ios/Sources/DdPrivacyViewFabric.h
 package/ios/Sources/DdPrivacyViewFabric.mm
 package/ios/Sources/DdPrivacyViewPaper.m
+package/ios/Sources/DdSessionReplay+TurboModule.mm
 package/ios/Sources/DdSessionReplay.h
-package/ios/Sources/DdSessionReplay.mm
+package/ios/Sources/DdSessionReplay.m
 package/ios/Sources/DdSessionReplayImplementation.swift
 package/ios/Sources/RCTFabricWrapper.h
 package/ios/Sources/RCTFabricWrapper.mm
@@ -90,6 +99,7 @@ package/ios/Sources/RCTTextPropertiesWrapper.mm
 package/ios/Sources/RCTTextViewRecorder.swift
 package/ios/Sources/SvgViewRecorder.swift
 package/ios/Sources/Utils/Bundle+SessionReplay.swift
+package/ios/SwiftPM/DatadogSDKReactNativeSessionReplayText/module.modulemap
 package/lib/commonjs/SessionReplay.js
 package/lib/commonjs/SessionReplay.js.map
 package/lib/commonjs/components/SessionReplayView/HideView.js
