@@ -162,6 +162,28 @@ describe.each(['android', 'ios'] as const)(
             expect(native.trackExposure).not.toHaveBeenCalled();
         });
 
+        it.each([42, true, {}])(
+            'does not report RUM for a non-string variant %p',
+            async variant => {
+                const { client, provider } = await configuredClient(
+                    createDatadogRumTrackingHook()
+                );
+                jest.spyOn(
+                    provider,
+                    'resolveBooleanEvaluation'
+                ).mockReturnValue({
+                    value: true,
+                    reason: 'STATIC',
+                    variant: variant as never
+                });
+
+                expect(client.getBooleanValue('boolean-flag', false)).toBe(
+                    true
+                );
+                expect(rum).not.toHaveBeenCalled();
+            }
+        );
+
         it.each([
             { rules: false, doLog: false },
             { rules: false, doLog: true },

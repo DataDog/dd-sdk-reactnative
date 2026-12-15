@@ -67,7 +67,7 @@ export function createDatadogRumTrackingHook(
             if (
                 !details.errorCode &&
                 details.reason !== 'ERROR' &&
-                details.variant != null
+                typeof details.variant === 'string'
             ) {
                 DatadogSdk.__ddTrackFlagRumEvaluation(
                     clientName,
