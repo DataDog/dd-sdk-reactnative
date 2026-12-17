@@ -7,7 +7,8 @@
 import Foundation
 import XCTest
 @testable import DatadogSDKReactNativeSessionReplay
-import DatadogSessionReplay
+@_spi(Internal)
+@testable import DatadogSessionReplay
 import DatadogSDKReactNative
 import DatadogInternal
 import React
@@ -253,7 +254,57 @@ internal class DdSessionReplayTests: XCTestCase {
 
         XCTAssertFalse(didRequestAdditionalNodeRecorders)
     }
+
+    @available(iOS 13.0, *)
+    func testRegistersReactNativeTextViewsForCompositionTreeRecording() {
+        let configuration = enableCompositionTreeRecording()
+        let expectedClasses = ["RCTParagraphTextView", "RCTParagraphComponentView", "RCTTextView"].compactMap(NSClassFromString)
+
+        XCTAssertEqual(
+            configuration?._customTextViewClasses.map(ObjectIdentifier.init),
+            expectedClasses.map(ObjectIdentifier.init)
+        )
+        XCTAssertTrue(configuration?._customTextViewClasses.contains { $0 == RCTTextView.self } == true)
+    }
+
+    @MainActor
+    @available(iOS 13.0, *)
+    func testRecordsSVGViewsAsBundledImagesForCompositionTreeRecording() {
+        let configuration = enableCompositionTreeRecording()
+        let svgView = MockSVGView()
+        svgView.layer.contents = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }.cgImage
+
+        XCTAssertEqual(configuration?._customImageSemantics?(svgView), .init(hasContent: true, isBundled: true))
+        XCTAssertNil(configuration?._customImageSemantics?(UIView()))
+    }
+
+    private func enableCompositionTreeRecording() -> SessionReplay.Configuration? {
+        let sessionReplayMock = MockSessionReplay()
+
+        DdSessionReplayImplementation(
+            sessionReplayProvider: { sessionReplayMock },
+            uiManager: MockUIManager(),
+            fabricWrapper: MockFabricWrapper()
+        ).enable(
+            replaySampleRate: 100,
+            customEndpoint: "",
+            imagePrivacyLevel: "MASK_ALL",
+            touchPrivacyLevel: "HIDE",
+            textAndInputPrivacyLevel: "MASK_ALL",
+            startRecordingImmediately: true,
+            enableHeatmaps: false,
+            enableCompositionTreeRecording: true,
+            resolve: mockResolve,
+            reject: mockReject
+        )
+
+        return sessionReplayMock.configuration
+    }
 }
+
+// Stands in for react-native-svg's view, which the example app doesn't link.
+@objc(RNSVGSvgView)
+private class MockSVGView: UIView {}
 
 private class MockSessionReplay: SessionReplayProtocol {
     enum CalledMethod: Equatable {
@@ -272,8 +323,10 @@ private class MockSessionReplay: SessionReplayProtocol {
     }
 
     public var calledMethods = [CalledMethod]()
+    private(set) var configuration: SessionReplay.Configuration?
 
     func enable(with configuration: SessionReplay.Configuration, in core: DatadogCoreProtocol) {
+        self.configuration = configuration
         calledMethods.append(
             .enable(
                 replaySampleRate: configuration.replaySampleRate,
