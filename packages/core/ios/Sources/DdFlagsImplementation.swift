@@ -191,6 +191,9 @@ extension FlagAssignment {
             "variationKey": variationKey,
             "reason": reason,
             "doLog": doLog,
+            // Evaluation telemetry sends the raw targeting key and the attributes only with this consent,
+            // so `trackEvaluation` needs it back.
+            "observeFullEvaluationData": observeFullEvaluationData,
             // Parity with Android. We don't use the following properties in iOS SDK.
             "variationType": "",
             "variationValue": "",
@@ -229,7 +232,7 @@ extension NSDictionary {
         default: .unknown(String(describing: value))
         }
 
-        return FlagAssignment(
+        var assignment = FlagAssignment(
             allocationKey: allocationKey,
             variationKey: variationKey,
             variation: variation,
@@ -237,6 +240,9 @@ extension NSDictionary {
             doLog: doLog,
             serialID: (object(forKey: serialIDKey) as? String).flatMap(Int.init)
         )
+        assignment.observeFullEvaluationData = object(forKey: "observeFullEvaluationData") as? Bool ?? false
+
+        return assignment
     }
 }
 

@@ -472,6 +472,7 @@ class DdFlagsTests: XCTestCase {
             XCTFail("Expected string variation")
         }
         XCTAssertNil(assignment?.serialID)
+        XCTAssertEqual(assignment?.observeFullEvaluationData, false)
     }
 
     func testDictionaryToFlagAssignmentReadsSerialID() {
@@ -534,6 +535,24 @@ class DdFlagsTests: XCTestCase {
             .asFlagAssignment()
 
         XCTAssertEqual(roundTripped?.serialID, 9_007_199_254_740_993)
+    }
+
+    func testFlagAssignmentConsentSurvivesARoundTrip() {
+        for consent in [true, false] {
+            var assignment = FlagAssignment(
+                allocationKey: "alloc",
+                variationKey: "var",
+                variation: .string("string_value"),
+                reason: "reason",
+                doLog: true
+            )
+            assignment.observeFullEvaluationData = consent
+
+            let roundTripped = (assignment.asDictionary(flagKey: "flag1") as NSDictionary)
+                .asFlagAssignment()
+
+            XCTAssertEqual(roundTripped?.observeFullEvaluationData, consent)
+        }
     }
 }
 
