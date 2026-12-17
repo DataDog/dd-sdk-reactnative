@@ -53,8 +53,8 @@ export class DatadogCoreEvaluationProvider implements Provider {
     }
 
     /**
-     * Return true when installed, even if the current context cannot use it.
-     * Return false without changing the active configuration when no capability was decoded.
+     * Return true when installed. Before initialization, context validation is deferred.
+     * Return false without changing active state when no capability decoded or the current context cannot use it.
      */
     setConfiguration(configuration: FlagsConfiguration): boolean {
         if (
@@ -68,25 +68,21 @@ export class DatadogCoreEvaluationProvider implements Provider {
             );
             return false;
         }
+        if (
+            this.context !== undefined &&
+            getFlagsConfigurationError(configuration, this.context)
+        ) {
+            InternalLog.log(
+                'DatadogCoreProvider rejected a configuration that cannot serve the current context; active configuration unchanged',
+                SdkVerbosity.WARN
+            );
+            return false;
+        }
         const hadEvaluatableConfiguration = this.canEvaluateCurrentContext();
         this.flagsConfiguration = configuration;
         this.flagsConfigurationId = this.computeConfigurationId(configuration);
 
         if (this.context === undefined) {
-            return true;
-        }
-
-        const error = toOpenFeatureError(
-            getFlagsConfigurationError(this.flagsConfiguration, this.context)
-        );
-        if (error) {
-            // The web-sdk's ErrorEvent type omits errorCode, but its provider wrapper reads it.
-            const details = {
-                error,
-                message: error.message,
-                errorCode: error.code
-            };
-            this.events.emit(ProviderEvents.Error, details);
             return true;
         }
 

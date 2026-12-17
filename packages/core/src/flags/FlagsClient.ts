@@ -318,6 +318,36 @@ export class FlagsClient {
     };
 
     /**
+     * Reconcile an isolated candidate before installing it. An error result leaves the active
+     * evaluator, cache, context and status unchanged. Kept separate from the original bridge
+     * method so the OpenFeature package can detect support when paired with an older core SDK.
+     * @internal Used only by the matching-version OpenFeature integration.
+     */
+    __ddTrySetOfflineEvaluator = (
+        create: Parameters<FlagsClient['__ddSetOfflineEvaluator']>[0]
+    ): ConfigurationResult => {
+        const candidate = create({
+            decodePrecomputedFlags,
+            normalizeWireContext
+        });
+        const result = candidate.reconcile(
+            this.externalContext,
+            this.externalContextHasTargetingKey
+        );
+        if (result.status === 'error') {
+            return result;
+        }
+
+        this.offlineEvaluator = candidate;
+        this.loadedConfiguration = { kind: 'none' };
+        this.flagsCache = new Map();
+        this.evaluationContext = undefined;
+        this.configurationStatus = 'ready';
+        this.configurationError = undefined;
+        return result;
+    };
+
+    /**
      * Decode a supplied configuration into a {@link LoadedConfigurationState} **once**, capturing
      * whether the load itself is valid (independent of the active context). Later context changes
      * reconcile against this stored state without re-decoding, and can never turn an invalid load

@@ -507,8 +507,9 @@ describe('DatadogCoreProvider', () => {
         expect(events).toEqual(['ready', 'changed', 'changed']);
     });
 
-    it('rejects undecoded input but installs a decoded snapshot for another context', async () => {
-        const provider = configuredProvider(rulesConfiguration());
+    it('rejects undecoded input and decoded snapshots for another context without replacing active state', async () => {
+        const initial = rulesConfiguration();
+        const provider = configuredProvider(initial);
         const errorHandler = jest.fn();
         const changedHandler = jest.fn();
         await provider.initialize({});
@@ -521,14 +522,9 @@ describe('DatadogCoreProvider', () => {
         expect(provider.setConfiguration({})).toBe(false);
         expect(errorHandler).not.toHaveBeenCalled();
         const configuration = precomputedConfiguration();
-        expect(provider.setConfiguration(configuration)).toBe(true);
-        expect(provider.getConfiguration()).toBe(configuration);
-        expect(errorHandler).toHaveBeenLastCalledWith({
-            error: expect.any(InvalidContextError),
-            message:
-                'Precomputed flags configuration does not match the current context',
-            errorCode: ErrorCode.INVALID_CONTEXT
-        });
+        expect(provider.setConfiguration(configuration)).toBe(false);
+        expect(provider.getConfiguration()).toBe(initial);
+        expect(errorHandler).not.toHaveBeenCalled();
         expect(changedHandler).not.toHaveBeenCalled();
     });
 

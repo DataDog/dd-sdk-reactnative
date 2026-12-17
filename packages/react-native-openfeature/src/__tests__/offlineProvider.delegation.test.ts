@@ -667,6 +667,55 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
         }
     );
 
+    it.each(['rules', 'precomputed'])(
+        'retains %s evaluations and tracking context when a decoded snapshot mismatches the active context',
+        async source => {
+            const { provider, flagsClient, name } = setup(
+                source === 'rules'
+                    ? rulesConfiguration()
+                    : precomputedConfiguration()
+            );
+            await OpenFeature.setProviderAndWait(provider, matchingContext);
+            const client = OpenFeature.getClient();
+            const key = source === 'rules' ? 'test-flag' : 'boolean-flag';
+            const before = client.getBooleanDetails(key, false);
+            const emit = jest.spyOn(provider.events, 'emit');
+            const replacement = precomputedConfiguration();
+            replacement.precomputed.context = {
+                targetingKey: 'other-user',
+                country: 'CA'
+            };
+
+            expect(provider.setConfiguration(replacement)).toBe(false);
+            expect(emit).not.toHaveBeenCalled();
+            expect(OpenFeature.getContext()).toEqual(matchingContext);
+            expect(client.providerStatus).toBe(ProviderStatus.READY);
+            expect(client.getBooleanDetails(key, false)).toMatchObject({
+                value: true,
+                variant: before.variant,
+                flagMetadata: before.flagMetadata
+            });
+            expect(flagsClient.getBooleanValue(key, false)).toBe(true);
+            expect(NativeDdFlags.trackEvaluation).toHaveBeenLastCalledWith(
+                name,
+                key,
+                expect.objectContaining({ value: true }),
+                matchingContext.targetingKey,
+                { country: 'US' }
+            );
+
+            if (source === 'rules') {
+                await OpenFeature.setContext({
+                    targetingKey: 'user-1',
+                    country: 'CA'
+                });
+                expect(client.providerStatus).toBe(ProviderStatus.READY);
+                expect(client.getBooleanValue(key, true)).toBe(false);
+            }
+            expect(NativeDdFlags.setEvaluationContext).not.toHaveBeenCalled();
+        }
+    );
+
     it('preserves an existing context error on rejection and emits Ready on a later usable update', async () => {
         const { provider } = setup(precomputedConfiguration());
         await OpenFeature.setProviderAndWait(provider, matchingContext);
@@ -679,6 +728,9 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
         const emit = jest.spyOn(provider.events, 'emit');
 
         expect(provider.setConfiguration({})).toBe(false);
+        expect(provider.setConfiguration(precomputedConfiguration())).toBe(
+            false
+        );
         expect(emit).not.toHaveBeenCalled();
         expect(client.providerStatus).toBe(ProviderStatus.ERROR);
         expect(client.getBooleanDetails('boolean-flag', false)).toMatchObject({
@@ -693,6 +745,34 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
         ]);
         expect(client.providerStatus).toBe(ProviderStatus.READY);
         expect(client.getBooleanValue('test-flag', false)).toBe(true);
+    });
+
+    it('preserves the previous bridge behavior when the core SDK has no transactional setter', async () => {
+        const { provider, flagsClient } = setup(precomputedConfiguration());
+        Object.defineProperty(flagsClient, '__ddTrySetOfflineEvaluator', {
+            value: undefined
+        });
+        await OpenFeature.setProviderAndWait(provider, matchingContext);
+        const replacement = precomputedConfiguration();
+        replacement.precomputed.context = { targetingKey: 'other-user' };
+        const emit = jest.spyOn(provider.events, 'emit');
+
+        expect(provider.setConfiguration(replacement)).toBe(true);
+        expect(emit).toHaveBeenCalledWith(
+            ProviderEvents.Error,
+            expect.objectContaining({
+                errorCode: ErrorCode.INVALID_CONTEXT
+            })
+        );
+        const client = OpenFeature.getClient();
+        expect(client.providerStatus).toBe(ProviderStatus.ERROR);
+        expect(client.getBooleanDetails('boolean-flag', false)).toMatchObject({
+            value: false,
+            errorCode: ErrorCode.INVALID_CONTEXT
+        });
+        await OpenFeature.setContext({ targetingKey: 'other-user' });
+        expect(client.providerStatus).toBe(ProviderStatus.READY);
+        expect(client.getBooleanValue('boolean-flag', false)).toBe(true);
     });
 
     it('reconciles a new context against the retained rules after rejection', async () => {

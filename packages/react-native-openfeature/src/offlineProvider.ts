@@ -130,8 +130,8 @@ export class DatadogOfflineOpenFeatureProvider extends DatadogCoreOpenFeaturePro
      * @param configuration A precomputed or rules-based configuration parsed with
      * `coreConfigurationFromString` from the `/rules-based` entry point. The existing precomputed-only `configurationFromString`
      * output remains supported.
-     * @returns True when installed, even if the current context cannot use it. False when neither
-     * capability decoded; the active configuration and lifecycle stay unchanged.
+     * @returns True when installed. With the transactional evaluator bridge, false when no capability decoded
+     * or the current context cannot use the candidate; active configuration and lifecycle stay unchanged.
      */
     setConfiguration(configuration: FlagsConfiguration): boolean {
         const hasCapability =
@@ -160,6 +160,17 @@ export class DatadogOfflineOpenFeatureProvider extends DatadogCoreOpenFeaturePro
             return false;
         }
 
+        if (
+            result.status === 'error' &&
+            typeof this.flagsClient.__ddTrySetOfflineEvaluator === 'function'
+        ) {
+            InternalLog.log(
+                'DatadogOfflineOpenFeatureProvider rejected a configuration that cannot serve the current context; active configuration unchanged',
+                SdkVerbosity.WARN
+            );
+            return false;
+        }
+
         if (result.status === 'ready') {
             if (this.configurationInError) {
                 // Recover from a prior error: PROVIDER_READY clears the ERROR status (a bare
@@ -184,9 +195,13 @@ export class DatadogOfflineOpenFeatureProvider extends DatadogCoreOpenFeaturePro
     private installConfiguration(
         configuration: FlagsConfiguration
     ): ConfigurationResult | undefined {
-        if (typeof this.flagsClient.__ddSetOfflineEvaluator === 'function') {
+        const installEvaluator =
+            typeof this.flagsClient.__ddTrySetOfflineEvaluator === 'function'
+                ? this.flagsClient.__ddTrySetOfflineEvaluator
+                : this.flagsClient.__ddSetOfflineEvaluator;
+        if (typeof installEvaluator === 'function') {
             try {
-                return this.flagsClient.__ddSetOfflineEvaluator(
+                return installEvaluator(
                     helpers => new OfflineEvaluation(configuration, helpers)
                 );
             } catch (error) {
