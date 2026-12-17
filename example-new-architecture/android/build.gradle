@@ -21,3 +21,14 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+allprojects {
+    repositories {
+        // Feature branch only: dd-sdk-android snapshots. Remove with the bump to a released version.
+        maven {
+            url = "https://central.sonatype.com/repository/maven-snapshots/"
+            content { includeGroup("com.datadoghq") }
+            mavenContent { snapshotsOnly() }
+        }
+    }
+}
