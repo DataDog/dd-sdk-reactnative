@@ -97,6 +97,15 @@ public class DdFlagsImplementation: NSObject {
                 case .initializationTimedOut:
                     errorCode = "INITIALIZATION_TIMED_OUT"
                     errorMessage = "The flags client '\(clientName)' timed out while initializing."
+                case .invalidContext:
+                    errorCode = "INVALID_CONTEXT"
+                    errorMessage = "The evaluation context for client '\(clientName)' is invalid."
+                case .assignmentAuthorizationFailed:
+                    errorCode = "ASSIGNMENT_AUTHORIZATION_FAILED"
+                    errorMessage = "The flags service rejected the assignment authorization for client '\(clientName)'."
+                case .flagsExpired:
+                    errorCode = "FLAGS_EXPIRED"
+                    errorMessage = "The flags for client '\(clientName)' expired and are no longer served."
                 }
                 reject(errorCode, errorMessage, error as NSError)
             }

@@ -147,6 +147,34 @@ class DdFlagsTests: XCTestCase {
         waitForExpectations(timeout: 1.0, handler: nil)
     }
 
+    func testSetEvaluationContextRejectsWithTheErrorCode() {
+        let errorCodes: [(FlagsError, String)] = [
+            (.invalidContext, "INVALID_CONTEXT"),
+            (.assignmentAuthorizationFailed, "ASSIGNMENT_AUTHORIZATION_FAILED"),
+            (.flagsExpired, "FLAGS_EXPIRED")
+        ]
+
+        for (error, expectedCode) in errorCodes {
+            let expectation = self.expectation(description: "SetEvaluationContext rejects with \(expectedCode)")
+
+            let mockClient = MockFlagsClient()
+            mockClient.errorToReturn = error
+
+            implementation.clientProviders["test_client"] = { mockClient }
+
+            implementation.setEvaluationContext("test_client", targetingKey: "user_1", attributes: [:], resolve: { result in
+                XCTFail("Should not resolve")
+                expectation.fulfill()
+            }, reject: { code, message, error in
+                XCTAssertEqual(code, expectedCode)
+                XCTAssertNotNil(message)
+                expectation.fulfill()
+            })
+
+            waitForExpectations(timeout: 1.0, handler: nil)
+        }
+    }
+
     func testTrackEvaluation() {
         let expectation = self.expectation(description: "TrackEvaluation resolves")
 
