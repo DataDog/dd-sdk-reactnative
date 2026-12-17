@@ -26,7 +26,7 @@ import type {
 
 import { DatadogCoreOpenFeatureProvider } from './coreProvider';
 import { isEmptyContext, toDdContext } from './mappers';
-import { OfflineEvaluation } from './offlineEvaluation';
+import { NO_DECODED_CAPABILITY, OfflineEvaluation } from './offlineEvaluation';
 
 // The outcome of a `FlagsClient` reconcile. Derived from the client so the provider maps it to
 // OpenFeature transitions; not part of the package's public API.
@@ -130,9 +130,46 @@ export class DatadogOfflineOpenFeatureProvider extends DatadogCoreOpenFeaturePro
      * @param configuration A precomputed or rules-based configuration parsed with
      * `coreConfigurationFromString` from the `/rules-based` entry point. The existing precomputed-only `configurationFromString`
      * output remains supported.
+     * @returns True when installed. With the transactional evaluator bridge, false when no capability decoded
+     * or the current context cannot use the candidate; active configuration and lifecycle stay unchanged.
      */
-    setConfiguration(configuration: FlagsConfiguration): void {
-        const result = this.installConfiguration(configuration);
+    setConfiguration(configuration: FlagsConfiguration): boolean {
+        const hasCapability =
+            typeof configuration === 'object' &&
+            configuration !== null &&
+            (configuration.rules || configuration.precomputed);
+        const result = hasCapability
+            ? this.installConfiguration(configuration)
+            : undefined;
+
+        if (result === undefined) {
+            let warning =
+                'DatadogOfflineOpenFeatureProvider rejected a configuration with no decoded capability; active configuration unchanged';
+            if (
+                configuration &&
+                !configuration.rules &&
+                !configuration.precomputed &&
+                configuration.configurationError === undefined &&
+                configuration.rulesError === undefined &&
+                configuration.precomputedError === undefined
+            ) {
+                warning +=
+                    '. configurationFromString is precomputed-only; parse rules-based wires with coreConfigurationFromString from the /rules-based entry point.';
+            }
+            InternalLog.log(warning, SdkVerbosity.WARN);
+            return false;
+        }
+
+        if (
+            result.status === 'error' &&
+            typeof this.flagsClient.__ddTrySetOfflineEvaluator === 'function'
+        ) {
+            InternalLog.log(
+                'DatadogOfflineOpenFeatureProvider rejected a configuration that cannot serve the current context; active configuration unchanged',
+                SdkVerbosity.WARN
+            );
+            return false;
+        }
 
         if (result.status === 'ready') {
             if (this.configurationInError) {
@@ -152,15 +189,27 @@ export class DatadogOfflineOpenFeatureProvider extends DatadogCoreOpenFeaturePro
             };
             this.events.emit(ProviderEvents.Error, details);
         }
+        return true;
     }
 
     private installConfiguration(
         configuration: FlagsConfiguration
-    ): ConfigurationResult {
-        if (typeof this.flagsClient.__ddSetOfflineEvaluator === 'function') {
-            return this.flagsClient.__ddSetOfflineEvaluator(
-                helpers => new OfflineEvaluation(configuration, helpers)
-            );
+    ): ConfigurationResult | undefined {
+        const installEvaluator =
+            typeof this.flagsClient.__ddTrySetOfflineEvaluator === 'function'
+                ? this.flagsClient.__ddTrySetOfflineEvaluator
+                : this.flagsClient.__ddSetOfflineEvaluator;
+        if (typeof installEvaluator === 'function') {
+            try {
+                return installEvaluator(
+                    helpers => new OfflineEvaluation(configuration, helpers)
+                );
+            } catch (error) {
+                if (error === NO_DECODED_CAPABILITY) {
+                    return undefined;
+                }
+                throw error;
+            }
         }
 
         // Older core SDKs predate the evaluator bridge. Keep their released precomputed behavior,

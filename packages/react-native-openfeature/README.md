@@ -316,7 +316,9 @@ const client = OpenFeature.getClient('datadog-core');
 const enabled = client.getBooleanValue('new-feature', false);
 
 // Replace configuration whenever your application receives an update.
-provider.setConfiguration(coreConfigurationFromString(updatedWire));
+if (!provider.setConfiguration(coreConfigurationFromString(updatedWire))) {
+    // The previous configuration and context remain active.
+}
 ```
 
 You can also supply a parsed `FlagsConfiguration` directly. Both entry points export this type.
@@ -332,24 +334,52 @@ precomputed-only `configurationFromString` helper.
   make a precomputed-only provider enter `ERROR`. Use the same domain for registration,
   evaluations, and subsequent `OpenFeature.setContext('datadog-core', context)` calls.
 - Load configuration before registering the provider. Missing configuration causes initialization to
-  fail with `PROVIDER_NOT_READY`. Unusable configuration produces `PARSE_ERROR`. If initialization
+  fail with `PROVIDER_NOT_READY`. Rejected initial input leaves the provider unconfigured. If initialization
   fails, wait for it to finish before loading a valid configuration.
-- Replacing a usable configuration emits `ConfigurationChanged`. An unusable replacement emits
-  `Error`. Loading a usable configuration after an error emits `Ready`, followed by
-  `ConfigurationChanged`.
+- `setConfiguration()` returns `false` when neither capability could be decoded, or an initialized
+  provider cannot use the candidate for its current context. Check its return value to
+  detect rejection. A fixed warning is logged only when the SDK verbosity is `WARN`, `INFO`, or `DEBUG`.
+  Rejection preserves the active configuration, status, and exposure deduplication identity, and
+  emits no lifecycle events. A decoded sibling remains usable when the other failed to parse.
+  A decoded snapshot for another context is rejected unless usable rules provide a fallback.
+  The setter does not change the application's OpenFeature context.
+  Before initialization, decoded configurations install with `true` and context validation is
+  deferred until initialization. After initialization, `true` means the candidate was installed
+  and is usable for the current context. A usable replacement emits `ConfigurationChanged`.
+  Recovery from a context or initialization error emits `Ready` first. A later OpenFeature context
+  change still reconciles the retained configuration and can enter `ERROR`.
+
+To switch a precomputed-only provider to another subject, first await
+`OpenFeature.setContext('datadog-core', nextContext)`, then install the snapshot computed for that
+context. Between those operations the previous snapshot can no longer serve the selected context,
+so the provider can enter `ERROR` and return coded defaults until a matching snapshot is installed.
+`setConfiguration()` does not switch context and configuration atomically.
 
 ### Offline initialization
 
 Use `DatadogOfflineOpenFeatureProvider` to evaluate manually supplied precomputed or rules-based
 configurations with native exposure or RUM tracking. The provider does not fetch configuration;
 supply it with `setConfiguration`. For evaluation without tracking, use `DatadogCoreProvider`.
+Like `DatadogCoreProvider`, its setter returns `false` without changing configuration, tracking,
+or lifecycle state when neither capability could be decoded. With matching updated Datadog packages,
+this also rejects a decoded candidate that cannot serve the current explicit OpenFeature context,
+and a precomputed-only candidate rejected by the native-compatible decoder. Explicit context
+remains authoritative; without an explicit override, replacement snapshots still use their embedded
+context. The setter returns `true` when installed. Check the return value to detect
+rejection. Warning output requires SDK verbosity `WARN`, `INFO`, or `DEBUG`.
 
 Rules-based evaluation requires `@datadog/mobile-react-native` and
 `@datadog/mobile-react-native-openfeature` 3.10.0 or later. Update both packages together to use the
 native tracking/evaluator bridge. With an older core SDK that lacks the bridge, precomputed
 configurations retain their previous behavior, but rules configurations produce a warning and
-`GENERAL` error rather than being silently ignored. A configuration that cannot be parsed reports
-`PARSE_ERROR`, as `DatadogCoreProvider` does.
+`GENERAL` error rather than being silently ignored. With the evaluator bridge, individual flags
+recorded as malformed by `coreConfigurationFromString` report `PARSE_ERROR`. Other malformed
+entries are skipped and report `FLAG_NOT_FOUND`. A snapshot with no decoded capability is rejected.
+The legacy `FlagsClient` precomputed path retains its previous behavior, including replacement on
+a decode failure. Retaining the active configuration when these failures are rejected requires the evaluator bridge.
+Older core SDKs with the original evaluator bridge retain decode-failure rejection, but can still
+install a context-invalid snapshot and emit `Error`. Update both Datadog packages together to get
+context-invalid replacement retention; no native SDK update is required.
 
 #### Rules-based configuration
 

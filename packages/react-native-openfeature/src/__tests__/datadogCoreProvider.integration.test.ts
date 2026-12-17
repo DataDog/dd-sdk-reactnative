@@ -22,6 +22,7 @@ import {
 import {
     matchingContext,
     precomputedConfiguration,
+    rulesConfiguration,
     rulesWire
 } from './__utils__/coreConfiguration';
 
@@ -159,34 +160,106 @@ describe('DatadogCoreProvider with OpenFeature', () => {
         expect(client.getBooleanValue('boolean-flag', false)).toBe(true);
     });
 
-    it('propagates parse errors from configuration replacement, then recovers and serves new values', async () => {
+    it('retains readiness and evaluations after rejection, then accepts a valid replacement', async () => {
         const provider = precomputedProvider();
         await OpenFeature.setProviderAndWait(DOMAIN, provider, matchingContext);
         const client = OpenFeature.getClient(DOMAIN);
         const changed = jest.fn();
+        const error = jest.fn();
+        const ready = jest.fn();
         client.addHandler(ProviderEvents.ConfigurationChanged, changed);
-        provider.setConfiguration(coreConfigurationFromString('not json'));
-        expect(client.providerStatus).toBe(ProviderStatus.ERROR);
+        client.addHandler(ProviderEvents.Error, error);
+        client.addHandler(ProviderEvents.Ready, ready);
+        ready.mockClear();
+        const configuration = provider.getConfiguration();
+        expect(
+            provider.setConfiguration(coreConfigurationFromString('not json'))
+        ).toBe(false);
+        expect(provider.getConfiguration()).toBe(configuration);
+        expect(client.providerStatus).toBe(ProviderStatus.READY);
         expect(client.getBooleanDetails('boolean-flag', false)).toMatchObject({
-            value: false,
-            errorCode: ErrorCode.PARSE_ERROR
+            value: true,
+            variant: 'on'
         });
         expect(changed).not.toHaveBeenCalled();
+        expect(error).not.toHaveBeenCalled();
+        expect(ready).not.toHaveBeenCalled();
 
         const replacement = precomputedConfiguration();
         replacement.precomputed.response.data.attributes.flags[
             'string-flag'
         ].variationValue = 'updated';
-        provider.setConfiguration(replacement);
+        expect(provider.setConfiguration(replacement)).toBe(true);
         expect(client.providerStatus).toBe(ProviderStatus.READY);
         expect(client.getStringValue('string-flag', 'default')).toBe('updated');
         expect(changed).toHaveBeenCalledTimes(1);
     });
 
-    it('recovers with a replacement matching the current context after a context error', async () => {
+    it.each(['rules', 'precomputed'])(
+        'retains %s configuration and context when a decoded replacement cannot serve the active subject',
+        async source => {
+            const configuration =
+                source === 'rules'
+                    ? rulesConfiguration()
+                    : precomputedConfiguration();
+            const provider = new DatadogCoreProvider();
+            provider.setConfiguration(configuration);
+            await OpenFeature.setProviderAndWait(
+                DOMAIN,
+                provider,
+                matchingContext
+            );
+            const client = OpenFeature.getClient(DOMAIN);
+            const key = source === 'rules' ? 'test-flag' : 'boolean-flag';
+            const before = client.getBooleanDetails(key, false);
+            const events = jest.fn();
+            for (const type of [
+                ProviderEvents.Error,
+                ProviderEvents.Ready,
+                ProviderEvents.ConfigurationChanged
+            ]) {
+                provider.events.addHandler(type, events);
+            }
+            const replacement = precomputedConfiguration();
+            replacement.precomputed.context = { targetingKey: 'other' };
+
+            expect(provider.setConfiguration(replacement)).toBe(false);
+            expect(provider.getConfiguration()).toBe(configuration);
+            expect(OpenFeature.getContext(DOMAIN)).toEqual(matchingContext);
+            expect(client.providerStatus).toBe(ProviderStatus.READY);
+            expect(client.getBooleanDetails(key, false)).toMatchObject({
+                value: true,
+                variant: before.variant,
+                flagMetadata: {
+                    __dd_core_configuration_id:
+                        before.flagMetadata?.__dd_core_configuration_id
+                }
+            });
+            expect(events).not.toHaveBeenCalled();
+
+            if (source === 'rules') {
+                await OpenFeature.setContext(DOMAIN, {
+                    targetingKey: 'user-1',
+                    country: 'CA'
+                });
+                expect(client.providerStatus).toBe(ProviderStatus.READY);
+                expect(client.getBooleanValue(key, true)).toBe(false);
+            }
+        }
+    );
+
+    it('retains a context error on rejection and recovers with a replacement matching the current context', async () => {
         const provider = precomputedProvider();
         await OpenFeature.setProviderAndWait(DOMAIN, provider, matchingContext);
         await OpenFeature.setContext(DOMAIN, { targetingKey: 'other' });
+        const retained = provider.getConfiguration();
+        expect(provider.setConfiguration(precomputedConfiguration())).toBe(
+            false
+        );
+        expect(provider.getConfiguration()).toBe(retained);
+        expect(OpenFeature.getClient(DOMAIN).providerStatus).toBe(
+            ProviderStatus.ERROR
+        );
         const replacement = precomputedConfiguration();
         replacement.precomputed.context = { targetingKey: 'other' };
         provider.setConfiguration(replacement);
@@ -212,7 +285,7 @@ describe('DatadogCoreProvider with OpenFeature', () => {
             );
             provider.setConfiguration({});
             expect(OpenFeature.getClient(DOMAIN).providerStatus).toBe(
-                ProviderStatus.ERROR
+                ProviderStatus.READY
             );
             expect(OpenFeature.getClient(otherDomain).providerStatus).toBe(
                 ProviderStatus.READY
