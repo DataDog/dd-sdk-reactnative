@@ -314,6 +314,11 @@ class DdSdkNativeInitialization internal constructor(
         )
 
         val additionalConfig = configuration.additionalConfiguration?.toMutableMap()
+        val remoteConfigurationId =
+            (additionalConfig?.remove(DdSdkImplementation.DD_REMOTE_CONFIGURATION_ID) as? String)
+                ?.takeIf { it.isNotBlank() }
+        val remoteConfigurationApplied =
+            additionalConfig?.remove(DdSdkImplementation.DD_REMOTE_CONFIGURATION_APPLIED) == true
         val versionSuffix = configuration.additionalConfiguration?.get(DdSdkImplementation.DD_VERSION_SUFFIX) as? String
         if (versionSuffix != null && additionalConfig != null) {
             val defaultVersion = getDefaultAppVersion()
@@ -350,7 +355,24 @@ class DdSdkNativeInitialization internal constructor(
             _InternalProxy.allowClearTextHttp(configBuilder)
         }
 
+        setRemoteConfiguration(configBuilder, remoteConfigurationId, remoteConfigurationApplied)
+
         return configBuilder.build()
+    }
+
+    private fun setRemoteConfiguration(
+        configBuilder: Configuration.Builder,
+        remoteConfigurationId: String?,
+        remoteConfigurationApplied: Boolean
+    ) {
+        // Under React Native, native only stores the RC document: JS reads and applies it.
+        _InternalProxy.setRemoteConfigurationStoreOnly(
+            configBuilder,
+            applied = remoteConfigurationId != null && remoteConfigurationApplied
+        )
+        if (remoteConfigurationId != null) {
+            configBuilder.setRemoteConfigurationId(remoteConfigurationId)
+        }
     }
 
     private fun buildTrackingConsent(trackingConsent: String?): TrackingConsent {
@@ -430,7 +452,13 @@ class DdSdkNativeInitialization internal constructor(
 
             val configuration = Gson().fromJson(jsonString, JSONConfigurationFile::class.java).configuration
 
-            return configuration.asDdSdkConfiguration()
+            val ddSdkConfiguration = configuration.asDdSdkConfiguration()
+
+            // The applied option is never read from the file.
+            return ddSdkConfiguration.copy(
+                additionalConfiguration = ddSdkConfiguration.additionalConfiguration
+                    ?.minus(DdSdkImplementation.DD_REMOTE_CONFIGURATION_APPLIED)
+            )
         } catch (@Suppress("TooGenericExceptionCaught") exception: Exception) {
             throw BadConfigurationException(exception)
         }

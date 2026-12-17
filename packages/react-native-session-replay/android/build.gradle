@@ -197,6 +197,12 @@ repositories {
   mavenCentral()
   google()
   maven { url "https://jitpack.io" }
+  // Feature branch only: dd-sdk-android snapshots. Remove with the bump to a released version.
+  maven {
+    url "https://central.sonatype.com/repository/maven-snapshots/"
+    content { includeGroup "com.datadoghq" }
+    mavenContent { snapshotsOnly() }
+  }
 
   if (reactNativeMajorVersion == 0 && reactNativeMinorVersion < 71) {
     def androidSourcesDir = file("$reactNativeRootDir/android")
@@ -224,8 +230,8 @@ dependencies {
     api "com.facebook.react:react-android:$reactNativeVersion"
   }
   implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
-  implementation "com.datadoghq:dd-sdk-android-session-replay:3.17.0"
-  implementation "com.datadoghq:dd-sdk-android-internal:3.17.0"
+  implementation "com.datadoghq:dd-sdk-android-session-replay:3.18.0-SNAPSHOT"
+  implementation "com.datadoghq:dd-sdk-android-internal:3.18.0-SNAPSHOT"
   implementation project(path: ':datadog_mobile-react-native')
 
   testImplementation "org.junit.platform:junit-platform-launcher:1.6.2"

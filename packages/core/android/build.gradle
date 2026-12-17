@@ -189,6 +189,12 @@ repositories {
   google()
   maven { url "https://jitpack.io" }
   mavenLocal()
+  // Feature branch only: dd-sdk-android snapshots. Remove with the bump to a released version.
+  maven {
+    url "https://central.sonatype.com/repository/maven-snapshots/"
+    content { includeGroup "com.datadoghq" }
+    mavenContent { snapshotsOnly() }
+  }
 
   if (reactNativeMajorVersion == 0 && reactNativeMinorVersion < 71) {
     def androidSourcesDir = file("$reactNativeRootDir/android")
@@ -222,7 +228,7 @@ dependencies {
  // This breaks builds if the React Native target is below 0.76.0. as it relies on Gradle 8.5.0.
  // To avoid this, we enforce 1.0.0-beta01 on RN < 0.76.0
  if (reactNativeMinorVersion < 76) {
-      implementation("com.datadoghq:dd-sdk-android-rum:3.17.0") {
+      implementation("com.datadoghq:dd-sdk-android-rum:3.18.0-SNAPSHOT") {
           exclude group: "androidx.metrics", module: "metrics-performance"
       }
       implementation "androidx.metrics:metrics-performance:1.0.0-beta01"
@@ -242,15 +248,15 @@ dependencies {
           }
       }
   } else {
-      implementation "com.datadoghq:dd-sdk-android-rum:3.17.0"
+      implementation "com.datadoghq:dd-sdk-android-rum:3.18.0-SNAPSHOT"
   }
-  implementation "com.datadoghq:dd-sdk-android-logs:3.17.0"
-  implementation "com.datadoghq:dd-sdk-android-trace:3.17.0"
-  implementation "com.datadoghq:dd-sdk-android-webview:3.17.0"
-  implementation "com.datadoghq:dd-sdk-android-ndk:3.17.0"
-  implementation "com.datadoghq:dd-sdk-android-flags:3.17.0"
-  implementation "com.datadoghq:dd-sdk-android-internal:3.17.0"
-  implementation "com.datadoghq:dd-sdk-android-rum-prelaunch:3.17.0"
+  implementation "com.datadoghq:dd-sdk-android-logs:3.18.0-SNAPSHOT"
+  implementation "com.datadoghq:dd-sdk-android-trace:3.18.0-SNAPSHOT"
+  implementation "com.datadoghq:dd-sdk-android-webview:3.18.0-SNAPSHOT"
+  implementation "com.datadoghq:dd-sdk-android-ndk:3.18.0-SNAPSHOT"
+  implementation "com.datadoghq:dd-sdk-android-flags:3.18.0-SNAPSHOT"
+  implementation "com.datadoghq:dd-sdk-android-internal:3.18.0-SNAPSHOT"
+  implementation "com.datadoghq:dd-sdk-android-rum-prelaunch:3.18.0-SNAPSHOT"
   implementation "com.google.code.gson:gson:2.11.0"
   testImplementation(testFixtures("com.datadoghq:dd-sdk-android-rum")) {
     if (reactNativeMinorVersion < 76) {
