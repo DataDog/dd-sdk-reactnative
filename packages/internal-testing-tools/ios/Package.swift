@@ -24,7 +24,7 @@ import PackageDescription
 //   Objective-C++ cannot import a Swift module.
 
 // /!\ Keep this version in sync with DatadogInternalTesting.podspec.
-let datadogIOSVersion: Version = "3.21.0"
+let datadogIOSVersion: Version = "3.24.0"
 
 let reactHeaders: [Target.Dependency] = [
     .product(name: "ReactHeaders", package: "ReactNative"),

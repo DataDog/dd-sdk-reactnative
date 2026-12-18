@@ -147,6 +147,34 @@ class DdFlagsTests: XCTestCase {
         waitForExpectations(timeout: 1.0, handler: nil)
     }
 
+    func testSetEvaluationContextRejectsWithTheErrorCode() {
+        let errorCodes: [(FlagsError, String)] = [
+            (.invalidContext, "INVALID_CONTEXT"),
+            (.assignmentAuthorizationFailed, "ASSIGNMENT_AUTHORIZATION_FAILED"),
+            (.flagsExpired, "FLAGS_EXPIRED")
+        ]
+
+        for (error, expectedCode) in errorCodes {
+            let expectation = self.expectation(description: "SetEvaluationContext rejects with \(expectedCode)")
+
+            let mockClient = MockFlagsClient()
+            mockClient.errorToReturn = error
+
+            implementation.clientProviders["test_client"] = { mockClient }
+
+            implementation.setEvaluationContext("test_client", targetingKey: "user_1", attributes: [:], resolve: { result in
+                XCTFail("Should not resolve")
+                expectation.fulfill()
+            }, reject: { code, message, error in
+                XCTAssertEqual(code, expectedCode)
+                XCTAssertNotNil(message)
+                expectation.fulfill()
+            })
+
+            waitForExpectations(timeout: 1.0, handler: nil)
+        }
+    }
+
     func testTrackEvaluation() {
         let expectation = self.expectation(description: "TrackEvaluation resolves")
 
@@ -444,6 +472,7 @@ class DdFlagsTests: XCTestCase {
             XCTFail("Expected string variation")
         }
         XCTAssertNil(assignment?.serialID)
+        XCTAssertEqual(assignment?.observeFullEvaluationData, false)
     }
 
     func testDictionaryToFlagAssignmentReadsSerialID() {
@@ -506,6 +535,24 @@ class DdFlagsTests: XCTestCase {
             .asFlagAssignment()
 
         XCTAssertEqual(roundTripped?.serialID, 9_007_199_254_740_993)
+    }
+
+    func testFlagAssignmentConsentSurvivesARoundTrip() {
+        for consent in [true, false] {
+            var assignment = FlagAssignment(
+                allocationKey: "alloc",
+                variationKey: "var",
+                variation: .string("string_value"),
+                reason: "reason",
+                doLog: true
+            )
+            assignment.observeFullEvaluationData = consent
+
+            let roundTripped = (assignment.asDictionary(flagKey: "flag1") as NSDictionary)
+                .asFlagAssignment()
+
+            XCTAssertEqual(roundTripped?.observeFullEvaluationData, consent)
+        }
     }
 }
 
