@@ -257,14 +257,16 @@ internal class DdSessionReplayTests: XCTestCase {
 
     @available(iOS 13.0, *)
     func testRegistersReactNativeTextViewsForCompositionTreeRecording() {
-        let configuration = enableCompositionTreeRecording()
-        let expectedClasses = ["RCTParagraphTextView", "RCTParagraphComponentView", "RCTTextView"].compactMap(NSClassFromString)
+        let textViewClassNames = ["RCTParagraphTextView", "RCTParagraphComponentView", "RCTTextView"]
+        // The old-architecture example doesn't link the Fabric text views. Registering stand-ins
+        // makes a mistyped class name fail this test.
+        for name in textViewClassNames where NSClassFromString(name) == nil {
+            objc_registerClassPair(objc_allocateClassPair(UIView.self, name, 0)!)
+        }
 
-        XCTAssertEqual(
-            configuration?._customTextViewClasses.map(ObjectIdentifier.init),
-            expectedClasses.map(ObjectIdentifier.init)
-        )
-        XCTAssertTrue(configuration?._customTextViewClasses.contains { $0 == RCTTextView.self } == true)
+        let configuration = enableCompositionTreeRecording()
+
+        XCTAssertEqual(configuration?._customTextViewClasses.map(NSStringFromClass), textViewClassNames)
     }
 
     @MainActor
