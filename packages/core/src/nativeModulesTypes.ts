@@ -32,6 +32,12 @@ export type DdNativeTraceType = NativeDdTrace;
 export type DdNativeFlagsType = NativeDdFlags;
 
 /**
+ * The constants of the native SDK module.
+ * `remoteConfiguration` is the stored remote configuration document, as a JSON string.
+ */
+export type DdNativeSdkConstants = ReturnType<NativeDdSdk['getConstants']>;
+
+/**
  * The entry point to initialize Datadog's features.
  */
 export interface DdNativeSdkType extends NativeDdSdk {

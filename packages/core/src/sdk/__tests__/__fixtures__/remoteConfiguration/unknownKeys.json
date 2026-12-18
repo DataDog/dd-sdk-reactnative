@@ -1,0 +1,27 @@
+{
+    "document": {
+        "platform": "react-native",
+        "version": 3,
+        "rum": {
+            "applicationId": "00000000-0000-0000-0000-000000000000",
+            "sessionSampleRate": 50,
+            "trackInteractions": true,
+            "trackViewsManually": true
+        },
+        "sessionReplay": {
+            "replaySampleRate": 10,
+            "startRecordingImmediately": false
+        },
+        "logs": {
+            "enabled": true
+        }
+    },
+    "expected": {
+        "rum": {
+            "trackInteractions": true
+        },
+        "sessionReplay": {
+            "replaySampleRate": 10
+        }
+    }
+}

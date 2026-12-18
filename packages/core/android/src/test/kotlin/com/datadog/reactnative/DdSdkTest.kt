@@ -66,6 +66,7 @@ import java.util.Locale
 import java.util.stream.Stream
 import kotlin.time.Duration.Companion.seconds
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.entry
 import org.assertj.core.data.Offset
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -184,6 +185,40 @@ internal class DdSdkTest {
     fun `tear down`() {
         GlobalState.globalAttributes.clear()
     }
+
+    // region getConstants
+
+    @Test
+    fun `𝕄 expose only the remote configuration 𝕎 getConstants()`(
+        @StringForgery fakeRemoteConfiguration: String
+    ) {
+        // Given
+        val mockStore = mock<RemoteConfigurationStore>()
+        whenever(mockStore.constantsJson(mockContext)) doReturn fakeRemoteConfiguration
+        testedBridgeSdk.remoteConfigurationStore = mockStore
+
+        // When
+        val constants = testedBridgeSdk.getConstants()
+
+        // Then
+        assertThat(constants).containsExactly(entry("remoteConfiguration", fakeRemoteConfiguration))
+    }
+
+    @Test
+    fun `𝕄 expose a null remote configuration 𝕎 getConstants() {no stored document}`() {
+        // Given
+        val mockStore = mock<RemoteConfigurationStore>()
+        whenever(mockStore.constantsJson(mockContext)) doReturn null
+        testedBridgeSdk.remoteConfigurationStore = mockStore
+
+        // When
+        val constants = testedBridgeSdk.getConstants()
+
+        // Then
+        assertThat(constants).containsExactly(entry("remoteConfiguration", null))
+    }
+
+    // endregion
 
     // region initialize / nativeCrashReportEnabled
 

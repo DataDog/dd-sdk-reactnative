@@ -24,5 +24,18 @@
     return std::make_shared<facebook::react::NativeDdSdkSpecJSI>(params);
 }
 
+- (facebook::react::ModuleConstants<JS::NativeDdSdk::Constants::Builder>)constantsToExport
+{
+    return [self getConstants];
+}
+
+- (facebook::react::ModuleConstants<JS::NativeDdSdk::Constants::Builder>)getConstants
+{
+    // The stored remote configuration is not read on iOS yet, so `remoteConfiguration` is left unset.
+    // The cast is required: the codegen protocol returns `ModuleConstants<Constants::Builder>`.
+    return (facebook::react::ModuleConstants<JS::NativeDdSdk::Constants::Builder>)
+        facebook::react::typedConstants<JS::NativeDdSdk::Constants>({ .remoteConfiguration = nil });
+}
+
 @end
 #endif

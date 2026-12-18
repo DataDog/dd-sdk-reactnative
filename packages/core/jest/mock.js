@@ -177,6 +177,7 @@ module.exports = {
     DdSdk: {
         initialize: jest
             .fn()
-            .mockImplementation(() => new Promise(resolve => resolve()))
+            .mockImplementation(() => new Promise(resolve => resolve())),
+        getConstants: jest.fn().mockReturnValue({})
     }
 };

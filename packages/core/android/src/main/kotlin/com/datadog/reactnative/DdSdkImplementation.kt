@@ -36,11 +36,20 @@ class DdSdkImplementation(
     internal val appContext: Context = reactContext.applicationContext
     internal val initialized = AtomicBoolean(false)
     private var frameRateProvider: FrameRateProvider? = null
+    internal var remoteConfigurationStore: RemoteConfigurationStore = RemoteConfigurationStore.shared
 
     @Volatile
     private var maxDisplayRefreshRate: Double? = null
 
     // region DdSdk
+
+    /**
+     * Returns the constants of the DdSdk module. `remoteConfiguration` is the stored remote
+     * configuration document, normalized for React Native, or null.
+     */
+    fun getConstants(): MutableMap<String, Any?> {
+        return hashMapOf("remoteConfiguration" to remoteConfigurationStore.constantsJson(appContext))
+    }
 
     /**
      * Initializes Datadog's features.

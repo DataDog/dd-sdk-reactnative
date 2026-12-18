@@ -79,4 +79,8 @@ describe('official mock', () => {
             );
         }
     );
+
+    it('mocks DdSdk.getConstants with empty constants', () => {
+        expect(mock.DdSdk.getConstants()).toEqual({});
+    });
 });

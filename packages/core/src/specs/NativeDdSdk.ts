@@ -17,7 +17,7 @@ export type RumSessionStartedEvent = {
 };
 
 export interface Spec extends TurboModule {
-    readonly getConstants: () => {};
+    readonly getConstants: () => { remoteConfiguration?: string | null };
 
     /**
      * Initializes Datadog's features.

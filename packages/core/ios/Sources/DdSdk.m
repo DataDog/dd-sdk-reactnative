@@ -262,6 +262,14 @@ RCT_REMAP_METHOD(sendTelemetryLog, withMessage:(NSString*)message
     return NO;
 }
 
+#ifndef RCT_NEW_ARCH_ENABLED
+// The new-architecture constants are in DdSdk+TurboModule.mm, because their type is C++.
+- (NSDictionary *)constantsToExport {
+    // The stored remote configuration is not read on iOS yet.
+    return @{};
+}
+#endif
+
 - (void)didReceiveReloadCommand {
     [DdSdkSessionStartedListener invalidate];
 }

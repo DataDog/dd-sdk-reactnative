@@ -32,6 +32,11 @@ class DdSdk(
     }
 
     /**
+     * Returns the constants of the module, read by JS through `getConstants()`.
+     */
+    override fun getTypedExportedConstants(): MutableMap<String, Any?> = implementation.getConstants()
+
+    /**
      * Initializes Datadog's features.
      * @param configuration The configuration to use.
      */

@@ -31,6 +31,11 @@ class DdSdk(
 
     override fun getName(): String = DdSdkImplementation.NAME
 
+    /**
+     * Returns the constants of the module, read by JS through `getConstants()`.
+     */
+    override fun getConstants(): MutableMap<String, Any?> = implementation.getConstants()
+
     init {
         lifecycleEventListener?.let { reactContext.removeLifecycleEventListener(it) }
         lifecycleEventListener = object : LifecycleEventListener {

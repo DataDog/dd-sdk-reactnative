@@ -113,14 +113,19 @@ describe('SDK wrappers do not rely on Proxy', () => {
                         name
                     )?.value === 'function'
             );
+            // getConstants only forwards objects, so it gets an object to return.
+            const returnValueFor = (name: string) =>
+                name === 'getConstants' ? { name } : name;
             for (const name of methods) {
-                nativeModule[name] = jest.fn().mockReturnValue(name);
+                nativeModule[name] = jest
+                    .fn()
+                    .mockReturnValue(returnValueFor(name));
             }
 
             for (const name of methods) {
                 const arg =
                     name === 'initialize' ? { attributeEncoders: [] } : 'arg';
-                expect(sdk[name](arg)).toBe(name);
+                expect(sdk[name](arg)).toEqual(returnValueFor(name));
                 expect(nativeModule[name]).toHaveBeenCalledTimes(1);
             }
             expect(methods.length).toBeGreaterThan(15);
