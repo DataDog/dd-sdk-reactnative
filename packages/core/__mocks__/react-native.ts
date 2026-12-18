@@ -188,6 +188,9 @@ actualRN.NativeModules.DdRum = {
 const DdFlags: DdNativeFlagsType = {
     enable: jest.fn(() => Promise.resolve()),
     setEvaluationContext: jest.fn(() => Promise.resolve({})),
+    setEvaluationContextWithUpdates: jest.fn(() => Promise.resolve({})),
+    addListener: jest.fn(),
+    removeListeners: jest.fn(),
     trackEvaluation: jest.fn(() => Promise.resolve())
 };
 actualRN.NativeModules.DdFlags = DdFlags;

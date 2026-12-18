@@ -10,6 +10,7 @@ import type { DdNativeFlagsType } from '../nativeModulesTypes';
 import { getNativeDdFlags } from '../specs/NativeDdFlags';
 import { getGlobalInstance } from '../utils/singletonUtils';
 
+import { ConfigurationLoadingPolicy } from './ConfigurationLoadingPolicy';
 import { FlagsClient } from './FlagsClient';
 import type { DdFlagsType, FlagsConfiguration } from './types';
 
@@ -24,6 +25,7 @@ class DdFlagsWrapper implements DdFlagsType {
     }
 
     private isFeatureEnabled = false;
+    private loadingPolicy = ConfigurationLoadingPolicy.DEFAULT;
 
     /**
      * A map of client names to their corresponding {@link FlagsClient} instances.
@@ -33,8 +35,18 @@ class DdFlagsWrapper implements DdFlagsType {
     private clients: Record<string, FlagsClient> = {};
 
     enable = async (configuration: FlagsConfiguration = {}): Promise<void> => {
-        await this.nativeFlags.enable({ enabled: true, ...configuration });
+        const loadingPolicy = ConfigurationLoadingPolicy.create(
+            configuration.configurationLoadingPolicy
+        );
+        await this.nativeFlags.enable({
+            enabled: true,
+            ...configuration,
+            ...(configuration.configurationLoadingPolicy
+                ? { configurationLoadingPolicy: loadingPolicy }
+                : {})
+        });
 
+        this.loadingPolicy = loadingPolicy;
         this.isFeatureEnabled = true;
     };
 
@@ -47,7 +59,10 @@ class DdFlagsWrapper implements DdFlagsType {
         }
 
         if (!this.clients[clientName]) {
-            this.clients[clientName] = new FlagsClient(clientName);
+            this.clients[clientName] = new FlagsClient(
+                clientName,
+                this.loadingPolicy
+            );
         }
 
         return this.clients[clientName];

@@ -22,6 +22,16 @@ export interface Spec extends TurboModule {
         attributes: Object
     ) => Promise<{ [key: string]: FlagCacheEntry }>;
 
+    readonly setEvaluationContextWithUpdates: (
+        clientName: string,
+        requestId: string,
+        targetingKey: string,
+        attributes: Object
+    ) => Promise<{ [key: string]: FlagCacheEntry }>;
+
+    readonly addListener: (eventName: string) => void;
+    readonly removeListeners: (count: number) => void;
+
     readonly trackEvaluation: (
         clientName: string,
         key: string,

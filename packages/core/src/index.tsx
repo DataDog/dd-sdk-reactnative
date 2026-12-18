@@ -35,6 +35,7 @@ import {
     UploadFrequency,
     VitalsUpdateFrequency
 } from './config/types';
+import { ConfigurationLoadingPolicy } from './flags/ConfigurationLoadingPolicy';
 import { DdFlags } from './flags/DdFlags';
 import type { FlagsClient } from './flags/FlagsClient';
 import {
@@ -83,6 +84,7 @@ export {
     InitializationMode,
     DdLogs,
     DdFlags,
+    ConfigurationLoadingPolicy,
     configurationFromString,
     configurationToString,
     DdTrace,

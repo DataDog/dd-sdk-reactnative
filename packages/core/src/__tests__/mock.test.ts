@@ -80,3 +80,16 @@ describe('official mock', () => {
         }
     );
 });
+
+test('published mock exposes configuration loading policy defaults and factory', () => {
+    expect(mock.ConfigurationLoadingPolicy.DEFAULT).toEqual({
+        clientReadyOn: 'FETCH'
+    });
+    expect(
+        mock.ConfigurationLoadingPolicy.create({
+            clientReadyOn: 'CONFIGURATION'
+        })
+    ).toEqual({
+        clientReadyOn: 'CONFIGURATION'
+    });
+});

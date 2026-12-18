@@ -10,6 +10,7 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableMap
+import com.facebook.react.modules.core.DeviceEventManagerModule
 
 /** The entry point to use Datadog's Flags feature. */
 class DdFlags(
@@ -45,6 +46,31 @@ class DdFlags(
         promise: Promise,
     ) {
         implementation.setEvaluationContext(clientName, targetingKey, attributes, promise)
+    }
+
+    @ReactMethod
+    @Suppress("LongParameterList", "FunctionMaxLength")
+    override fun setEvaluationContextWithUpdates(
+        clientName: String,
+        requestId: String,
+        targetingKey: String,
+        attributes: ReadableMap,
+        promise: Promise,
+    ) {
+        implementation.setEvaluationContextWithUpdates(clientName, requestId, targetingKey, attributes, promise) { name, body ->
+            reactApplicationContext.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+                .emit(name, body.toWritableMap())
+        }
+    }
+
+    @ReactMethod
+    override fun addListener(eventName: String) {
+        // The JavaScript subscription owns its lifetime; no native observer is allocated.
+    }
+
+    @ReactMethod
+    override fun removeListeners(count: Double) {
+        // The JavaScript subscription owns its lifetime; no native observer is allocated.
     }
 
     /**

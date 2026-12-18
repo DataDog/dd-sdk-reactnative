@@ -4,6 +4,7 @@
  * Copyright 2016-Present Datadog, Inc.
  */
 
+import type { ConfigurationLoadingPolicy } from './ConfigurationLoadingPolicy';
 import type { FlagsClient } from './FlagsClient';
 
 export interface DdFlagsType {
@@ -66,6 +67,23 @@ export interface DdFlagsType {
  * Configuration options for the Datadog Flags feature.
  */
 export interface FlagsConfiguration {
+    /**
+     * Determines when the client becomes ready after setting its context.
+     * CONFIGURATION accepts eligible, fully matching cached configuration while fetching continues.
+     * Loading a cache alone does not make it stale. FETCH preserves the existing fetch and recovery path.
+     * Token-bound flags and legacy caches without authorisation provenance wait for the fetch.
+     * @default ConfigurationLoadingPolicy.DEFAULT
+     * @example
+     * ```ts
+     * await DdFlags.enable({
+     *     configurationLoadingPolicy: { clientReadyOn: 'CONFIGURATION' }
+     * });
+     * const client = DdFlags.getClient();
+     * await client.setEvaluationContext({ targetingKey: 'user-123' });
+     * // Eligible cached flags are available here; fetched updates still apply.
+     * ```
+     */
+    configurationLoadingPolicy?: ConfigurationLoadingPolicy;
     /**
      * Custom server URL for retrieving flag assignments.
      *

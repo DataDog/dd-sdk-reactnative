@@ -45,6 +45,31 @@ class DdFlagsTests: XCTestCase {
         waitForExpectations(timeout: 1, handler: nil)
     }
 
+    func testConfigurationReadinessAndFetchedUpdateAreDeliveredSeparately() {
+        let client = MockFlagsClient()
+        client.assignments = ["feature": FlagAssignment(allocationKey: "a", variationKey: "v", variation: .boolean(true), reason: "CACHED", doLog: false)]
+        implementation.clientProviders["client"] = { client }
+        var ready = false
+        var update: NSDictionary?
+        implementation.configurationFetched = { update = $0 }
+        implementation.setEvaluationContextWithUpdates("client", requestId: "request", targetingKey: "subject", attributes: [:], resolve: { result in
+            XCTAssertNotNil((result as? [String: Any])?["feature"])
+            ready = true
+        }, reject: { _, _, _ in XCTFail("Expected configuration readiness") })
+        XCTAssertTrue(ready)
+        XCTAssertNil(update)
+        client.configurationFetched?(client.assignments ?? [:])
+        XCTAssertEqual(update?["clientName"] as? String, "client")
+        XCTAssertEqual(update?["requestId"] as? String, "request")
+        XCTAssertNotNil((update?["flags"] as? [String: Any])?["feature"])
+    }
+
+    func testConfigurationReadinessMapping() {
+        let configuration = NSDictionary(dictionary: ["enabled": true, "configurationLoadingPolicy": ["clientReadyOn": "CONFIGURATION"]])
+        XCTAssertEqual(configuration.asFlagsConfiguration()?.configurationLoadingPolicy.clientReadyOn, .configuration)
+        XCTAssertEqual(NSDictionary(dictionary: ["enabled": true]).asFlagsConfiguration()?.configurationLoadingPolicy.clientReadyOn, .fetch)
+    }
+
     func testSetEvaluationContextSuccess() {
         let expectation = self.expectation(description: "SetEvaluationContext resolves with flags")
 
@@ -534,6 +559,17 @@ private class FlagsTestCore: DatadogCoreProtocol {
 private class MockFlagsClient: FlagsClientProtocol, FlagsClientInternal {
     func getDetails<T>(key: String, defaultValue: T) -> DatadogFlags.FlagDetails<T> where T : DatadogFlags.FlagValue, T : Equatable {
         return FlagDetails(key: key, value: defaultValue, variant: nil, reason: nil, error: nil)
+    }
+
+    var configurationFetched: (([String: FlagAssignment]) -> Void)?
+
+    func setEvaluationContextWithConfigurationUpdates(_ context: FlagsEvaluationContext, onConfigurationFetched: @escaping ([String: FlagAssignment]) -> Void, completion: @escaping (Result<Void, FlagsError>) -> Void) {
+        configurationFetched = onConfigurationFetched
+        setEvaluationContext(context, completion: completion)
+    }
+
+    func getFlagAssignments(for context: FlagsEvaluationContext) -> [String: FlagAssignment]? {
+        lastEvaluationContext == context ? assignments : nil
     }
 
     var assignments: [String: FlagAssignment]? = [:]

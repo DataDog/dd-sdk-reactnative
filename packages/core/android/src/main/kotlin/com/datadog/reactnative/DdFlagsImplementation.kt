@@ -9,6 +9,7 @@ package com.datadog.reactnative
 import com.datadog.android.Datadog
 import com.datadog.android.api.InternalLogger
 import com.datadog.android.api.SdkCore
+import com.datadog.android.flags.ConfigurationLoadingPolicy
 import com.datadog.android.flags.EvaluationContextCallback
 import com.datadog.android.flags.Flags
 import com.datadog.android.flags.FlagsClient
@@ -102,6 +103,47 @@ class DdFlagsImplementation(
         )
     }
 
+    /** Resolves with the first eligible configuration and publishes the later accepted fetch. */
+    @Suppress("LongParameterList", "FunctionMaxLength")
+    fun setEvaluationContextWithUpdates(
+        clientName: String,
+        requestId: String,
+        targetingKey: String,
+        attributes: ReadableMap,
+        promise: Promise,
+        sendEvent: (String, Map<String, Any?>) -> Unit,
+    ) {
+        val client = getClient(clientName)
+        val internalClient = _FlagsInternalProxy(client)
+        val context = buildEvaluationContext(targetingKey, attributes)
+        internalClient.setEvaluationContextWithConfigurationUpdates(
+            context,
+            object : EvaluationContextCallback {
+                override fun onSuccess() {
+                    val snapshot = internalClient.getFlagAssignmentsSnapshot(context)
+                    if (snapshot == null) {
+                        promise.reject("CONTEXT_SUPERSEDED", "A newer context replaced this configuration.")
+                    } else {
+                        promise.resolve(snapshot.mapValues { (key, flag) -> convertUnparsedFlagToMap(key, flag) }.toWritableMap())
+                    }
+                }
+
+                override fun onFailure(error: Throwable) {
+                    promise.reject("CLIENT_NOT_INITIALIZED", error.message, error)
+                }
+            },
+        ) { snapshot ->
+            sendEvent(
+                "DDFlagsConfigurationFetched",
+                mapOf(
+                    "clientName" to clientName,
+                    "requestId" to requestId,
+                    "flags" to snapshot.mapValues { (key, flag) -> convertUnparsedFlagToMap(key, flag) },
+                ),
+            )
+        }
+    }
+
     /**
      * A bridge for tracking feature flag evaluations in React Native.
      * @param clientName The name of the client.
@@ -157,6 +199,10 @@ private fun buildFlagsConfiguration(configuration: Map<String, Any?>): FlagsConf
             gracefulModeEnabled(gracefulModeEnabled)
             trackExposures(trackExposures)
             rumIntegrationEnabled(rumIntegrationEnabled)
+            val loadingPolicy = configuration["configurationLoadingPolicy"] as? Map<String, Any?>
+            if (loadingPolicy?.get("clientReadyOn") == "CONFIGURATION") {
+                configurationLoadingPolicy(ConfigurationLoadingPolicy(ConfigurationLoadingPolicy.ClientReadyOn.CONFIGURATION))
+            }
 
             // The SDK automatically appends endpoint names to the custom endpoints.
             // The input config expects a base URL rather than a full URL.

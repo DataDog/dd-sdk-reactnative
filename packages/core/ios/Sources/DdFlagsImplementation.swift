@@ -13,6 +13,8 @@ import DatadogFlags
 public class DdFlagsImplementation: NSObject {
     private let core: DatadogCoreProtocol
 
+    @objc public var configurationFetched: ((NSDictionary) -> Void)?
+
     internal var clientProviders: [String: () -> FlagsClientProtocol] = [:]
 
     /// Exposing this initializer for testing purposes. React Native will always use the default initializer.
@@ -94,6 +96,15 @@ public class DdFlagsImplementation: NSObject {
                 case .networkError:
                     errorCode = "NETWORK_ERROR"
                     errorMessage = "A network error occurred while fetching feature flags for client '\(clientName)'."
+                case .invalidContext:
+                    errorCode = "INVALID_CONTEXT"
+                    errorMessage = "The evaluation context is invalid."
+                case .assignmentAuthorizationFailed:
+                    errorCode = "ASSIGNMENT_AUTHORIZATION_FAILED"
+                    errorMessage = "The assignment request was not authorised."
+                case .flagsExpired:
+                    errorCode = "FLAGS_EXPIRED"
+                    errorMessage = "The flag configuration has expired."
                 case .initializationTimedOut:
                     errorCode = "INITIALIZATION_TIMED_OUT"
                     errorMessage = "The flags client '\(clientName)' timed out while initializing."
@@ -101,6 +112,33 @@ public class DdFlagsImplementation: NSObject {
                 reject(errorCode, errorMessage, error as NSError)
             }
         }
+    }
+
+    @objc
+    public func setEvaluationContextWithUpdates(_ clientName: String, requestId: String, targetingKey: String, attributes: NSDictionary, resolve: @escaping RCTPromiseResolve, reject: @escaping RCTPromiseReject) {
+        guard let client = getClient(name: clientName) as? FlagsClientInternal else {
+            reject("CLIENT_NOT_INITIALIZED", "The flags client is not initialized.", nil)
+            return
+        }
+        let context = buildEvaluationContext(targetingKey: targetingKey, attributes: attributes)
+        client.setEvaluationContextWithConfigurationUpdates(context, onConfigurationFetched: { [weak self] flags in
+            self?.configurationFetched?([
+                "clientName": clientName,
+                "requestId": requestId,
+                "flags": Dictionary(uniqueKeysWithValues: flags.map { key, value in (key, value.asDictionary(flagKey: key)) })
+            ] as NSDictionary)
+        }, completion: { result in
+            switch result {
+            case .success:
+                guard let snapshot = client.getFlagAssignments(for: context) else {
+                    reject("CONTEXT_SUPERSEDED", "A newer context replaced this configuration.", nil)
+                    return
+                }
+                resolve(Dictionary(uniqueKeysWithValues: snapshot.map { key, value in (key, value.asDictionary(flagKey: key)) }))
+            case .failure(let error):
+                reject("CONFIGURATION_UNAVAILABLE", "Unable to load feature flag configuration.", error as NSError)
+            }
+        })
     }
 
     @objc
@@ -154,13 +192,18 @@ extension NSDictionary {
             customExposureEndpointURL = URL(string: "\(customExposureEndpoint)/api/v2/exposures" as String)
         }
 
-        return Flags.Configuration(
+        var flagsConfiguration = Flags.Configuration(
             gracefulModeEnabled: gracefulModeEnabled,
             customFlagsEndpoint: customFlagsEndpointURL,
             customExposureEndpoint: customExposureEndpointURL,
             trackExposures: trackExposures ?? true,
             rumIntegrationEnabled: rumIntegrationEnabled ?? true
         )
+        if let policy = object(forKey: "configurationLoadingPolicy") as? [String: Any],
+           policy["clientReadyOn"] as? String == "CONFIGURATION" {
+            flagsConfiguration.configurationLoadingPolicy = .init(clientReadyOn: .configuration)
+        }
+        return flagsConfiguration
     }
 }
 

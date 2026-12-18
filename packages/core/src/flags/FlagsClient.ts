@@ -4,11 +4,16 @@
  * Copyright 2016-Present Datadog, Inc.
  */
 
+import { NativeEventEmitter } from 'react-native';
+import type { EmitterSubscription } from 'react-native';
+
 import { InternalLog } from '../InternalLog';
 import { SdkVerbosity } from '../config/types/SdkVerbosity';
 import type { DdNativeFlagsType } from '../nativeModulesTypes';
 import { getNativeDdFlags } from '../specs/NativeDdFlags';
+import { getGlobalInstance } from '../utils/singletonUtils';
 
+import { ConfigurationLoadingPolicy } from './ConfigurationLoadingPolicy';
 // Imported directly (not via the module index): context matching is an internal helper,
 // used here only to detect a runtime context an offline precomputed configuration cannot honor.
 import { contextMatchesConfiguration } from './configuration/context';
@@ -125,7 +130,13 @@ export class FlagsClient {
         | { errorCode: ConfigurationErrorCode; errorMessage: string }
         | undefined = undefined;
 
-    constructor(clientName: string = 'default') {
+    private onlineGeneration = 0;
+    private configurationUpdates: EmitterSubscription | undefined;
+
+    constructor(
+        clientName: string = 'default',
+        private readonly loadingPolicy: ConfigurationLoadingPolicy = ConfigurationLoadingPolicy.DEFAULT
+    ) {
         this.clientName = clientName;
     }
 
@@ -157,6 +168,9 @@ export class FlagsClient {
     ): Promise<void> => {
         // Make sure to process the incoming context because we don't support nested object values in context.
         const processedContext = processEvaluationContext(context);
+        const generation = ++this.onlineGeneration;
+        this.configurationUpdates?.remove();
+        this.configurationUpdates = undefined;
 
         // Entering online mode drops any offline overlay *before* fetching, so a failed fetch falls
         // back to coded defaults rather than continuing to serve a stale offline snapshot. Using one
@@ -179,25 +193,66 @@ export class FlagsClient {
         }
 
         try {
-            const result = await this.nativeFlags.setEvaluationContext(
-                this.clientName,
-                processedContext.targetingKey,
-                processedContext.attributes ?? {}
+            let fetchedConfigurationReceived = false;
+            const readyOnConfiguration =
+                this.loadingPolicy.clientReadyOn === 'CONFIGURATION';
+            const sequence = getGlobalInstance(
+                'com.datadog.reactnative.flags.requests',
+                () => ({ value: 0 })
             );
-
-            this.externalContext = processedContext;
-            this.externalContextHasTargetingKey = true;
-            this.evaluationContext = processedContext;
-            this.flagsCache = new Map(Object.entries(result));
-
-            // A successful online fetch is authoritative: reset to the clean online state so a
-            // prior offline error status (e.g. PROVIDER_NOT_READY from an offline op with no
-            // configuration loaded) can't keep serving coded defaults over the fetched flags.
-            this.loadedConfiguration = { kind: 'none' };
-            this.offlineEvaluator = undefined;
-            this.configurationStatus = 'none';
-            this.configurationError = undefined;
+            const requestId = String(++sequence.value);
+            if (readyOnConfiguration) {
+                const emitter = new NativeEventEmitter(this.nativeFlags);
+                this.configurationUpdates = emitter.addListener(
+                    'DDFlagsConfigurationFetched',
+                    (event: {
+                        clientName: string;
+                        requestId: string;
+                        flags: Record<string, FlagCacheEntry>;
+                    }) => {
+                        if (
+                            event.clientName !== this.clientName ||
+                            event.requestId !== requestId ||
+                            generation !== this.onlineGeneration
+                        ) {
+                            return;
+                        }
+                        fetchedConfigurationReceived = true;
+                        this.installOnlineConfiguration(
+                            event.flags,
+                            processedContext
+                        );
+                        this.configurationUpdates?.remove();
+                        this.configurationUpdates = undefined;
+                    }
+                );
+            }
+            const result = await (readyOnConfiguration
+                ? this.nativeFlags.setEvaluationContextWithUpdates(
+                      this.clientName,
+                      requestId,
+                      processedContext.targetingKey,
+                      processedContext.attributes ?? {}
+                  )
+                : this.nativeFlags.setEvaluationContext(
+                      this.clientName,
+                      processedContext.targetingKey,
+                      processedContext.attributes ?? {}
+                  ));
+            if (generation !== this.onlineGeneration) {
+                throw new Error(
+                    'A newer configuration operation replaced this evaluation context.'
+                );
+            }
+            // A fetched update can cross the bridge before an earlier cache-readiness result.
+            if (!fetchedConfigurationReceived) {
+                this.installOnlineConfiguration(result, processedContext);
+            }
         } catch (error) {
+            if (generation === this.onlineGeneration) {
+                this.configurationUpdates?.remove();
+                this.configurationUpdates = undefined;
+            }
             // A failed fetch leaves the previous online cache in place (keep-last-known); any offline
             // overlay was already dropped above, so no stale offline snapshot is served.
             if (error instanceof Error) {
@@ -210,6 +265,24 @@ export class FlagsClient {
             throw error;
         }
     };
+
+    private installOnlineConfiguration(
+        result: Record<string, FlagCacheEntry>,
+        processedContext: EvaluationContext
+    ): void {
+        this.externalContext = processedContext;
+        this.externalContextHasTargetingKey = true;
+        this.evaluationContext = processedContext;
+        this.flagsCache = new Map(Object.entries(result));
+
+        // A successful online fetch is authoritative: reset to the clean online state so a
+        // prior offline error status (e.g. PROVIDER_NOT_READY from an offline op with no
+        // configuration loaded) can't keep serving coded defaults over the fetched flags.
+        this.loadedConfiguration = { kind: 'none' };
+        this.offlineEvaluator = undefined;
+        this.configurationStatus = 'none';
+        this.configurationError = undefined;
+    }
 
     /**
      * Set the evaluation context **without** fetching a configuration from the network, then
@@ -227,6 +300,9 @@ export class FlagsClient {
     setEvaluationContextWithoutFetching = (
         context: EvaluationContext
     ): ConfigurationResult => {
+        this.onlineGeneration += 1;
+        this.configurationUpdates?.remove();
+        this.configurationUpdates = undefined;
         return this.__ddSetOfflineEvaluationContext(
             context,
             typeof context.targetingKey === 'string'
@@ -243,6 +319,9 @@ export class FlagsClient {
         context: EvaluationContext,
         hasTargetingKey: boolean
     ): ConfigurationResult => {
+        this.onlineGeneration += 1;
+        this.configurationUpdates?.remove();
+        this.configurationUpdates = undefined;
         this.externalContext = processEvaluationContext(context);
         this.externalContextHasTargetingKey = hasTargetingKey;
 
@@ -259,6 +338,9 @@ export class FlagsClient {
      * configuration loaded the result is `PROVIDER_NOT_READY`.
      */
     resetEvaluationContextWithoutFetching = (): ConfigurationResult => {
+        this.onlineGeneration += 1;
+        this.configurationUpdates?.remove();
+        this.configurationUpdates = undefined;
         this.externalContext = undefined;
         this.externalContextHasTargetingKey = undefined;
 
@@ -287,6 +369,9 @@ export class FlagsClient {
     setConfiguration = (
         configuration: ParsedFlagsConfiguration
     ): ConfigurationResult => {
+        this.onlineGeneration += 1;
+        this.configurationUpdates?.remove();
+        this.configurationUpdates = undefined;
         this.offlineEvaluator = undefined;
         this.loadedConfiguration = this.loadConfiguration(configuration);
 
@@ -307,6 +392,9 @@ export class FlagsClient {
             normalizeWireContext: typeof normalizeWireContext;
         }) => OfflineFlagsEvaluator
     ): ConfigurationResult => {
+        this.onlineGeneration += 1;
+        this.configurationUpdates?.remove();
+        this.configurationUpdates = undefined;
         this.offlineEvaluator = create({
             decodePrecomputedFlags,
             normalizeWireContext

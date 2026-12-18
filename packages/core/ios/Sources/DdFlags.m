@@ -28,6 +28,16 @@ RCT_EXPORT_METHOD(setEvaluationContext:(NSString *)clientName
     [self setEvaluationContext:clientName targetingKey:targetingKey attributes:attributes resolve:resolve reject:reject];
 }
 
+RCT_EXPORT_METHOD(setEvaluationContextWithUpdates:(NSString *)clientName
+                  requestId:(NSString *)requestId
+                  targetingKey:(NSString *)targetingKey
+                  attributes:(NSDictionary *)attributes
+                  withResolver:(RCTPromiseResolveBlock)resolve
+                  withRejecter:(RCTPromiseRejectBlock)reject)
+{
+    [self setEvaluationContextWithUpdates:clientName requestId:requestId targetingKey:targetingKey attributes:attributes resolve:resolve reject:reject];
+}
+
 RCT_EXPORT_METHOD(trackEvaluation:(NSString *)clientName
                   withKey:(NSString *)key
                   withRawFlag:(NSDictionary *)rawFlag
@@ -44,8 +54,16 @@ RCT_EXPORT_METHOD(trackEvaluation:(NSString *)clientName
 {
     if (_ddFlagsImplementation == nil) {
         _ddFlagsImplementation = [[DdFlagsImplementation alloc] init];
+        __weak DdFlags *weakSelf = self;
+        _ddFlagsImplementation.configurationFetched = ^(NSDictionary *body) {
+            [weakSelf sendEventWithName:@"DDFlagsConfigurationFetched" body:body];
+        };
     }
     return _ddFlagsImplementation;
+}
+
+- (NSArray<NSString *> *)supportedEvents {
+    return @[@"DDFlagsConfigurationFetched"];
 }
 
 + (BOOL)requiresMainQueueSetup {
@@ -62,6 +80,10 @@ RCT_EXPORT_METHOD(trackEvaluation:(NSString *)clientName
 
 - (void)setEvaluationContext:(NSString *)clientName targetingKey:(NSString *)targetingKey attributes:(NSDictionary *)attributes resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
     [self.ddFlagsImplementation setEvaluationContext:clientName targetingKey:targetingKey attributes:attributes resolve:resolve reject:reject];
+}
+
+- (void)setEvaluationContextWithUpdates:(NSString *)clientName requestId:(NSString *)requestId targetingKey:(NSString *)targetingKey attributes:(NSDictionary *)attributes resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
+    [self.ddFlagsImplementation setEvaluationContextWithUpdates:clientName requestId:requestId targetingKey:targetingKey attributes:attributes resolve:resolve reject:reject];
 }
 
 - (void)trackEvaluation:(NSString *)clientName key:(NSString *)key rawFlag:(NSDictionary *)rawFlag targetingKey:(NSString *)targetingKey attributes:(NSDictionary *)attributes resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
