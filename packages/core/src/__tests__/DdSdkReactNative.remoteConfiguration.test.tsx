@@ -478,11 +478,38 @@ describe('DdSdkReactNative remote configuration', () => {
                 createProviderConfiguration()
             );
 
-            expect(getPayload().additionalConfiguration).not.toHaveProperty(
+            expect(getPayload().additionalConfiguration).not.toHaveProperty([
                 APPLIED_KEY
-            );
+            ]);
             expect(getAppliedState()).toBe(false);
         });
+
+        it.each([
+            ['no RC ID', {}],
+            ['a blank RC ID', { [RC_ID_KEY]: '  ' }]
+        ])(
+            'removes an applied key set by the caller with %s',
+            async (_, rcIdEntry) => {
+                const configuration = createProviderConfiguration();
+                configuration.additionalConfiguration = {
+                    ...configuration.additionalConfiguration,
+                    ...rcIdEntry,
+                    [APPLIED_KEY]: true
+                };
+
+                await DdSdkReactNative._initializeFromDatadogProvider(
+                    configuration
+                );
+
+                expect(
+                    getPayload().additionalConfiguration
+                ).not.toHaveProperty([APPLIED_KEY]);
+                expect(configuration.additionalConfiguration).toHaveProperty(
+                    [APPLIED_KEY],
+                    true
+                );
+            }
+        );
 
         it('sends applied false with an RC ID and no stored document', async () => {
             await DdSdkReactNative._initializeFromDatadogProvider(
@@ -864,9 +891,9 @@ describe('DdSdkReactNative remote configuration', () => {
             );
 
             expect(getPayload().rumConfiguration?.trackResources).toBe(true);
-            expect(getPayload().additionalConfiguration).not.toHaveProperty(
+            expect(getPayload().additionalConfiguration).not.toHaveProperty([
                 APPLIED_KEY
-            );
+            ]);
             expect(getAppliedState()).toBe(false);
         });
     });

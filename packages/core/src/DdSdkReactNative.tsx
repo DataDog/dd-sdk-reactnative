@@ -483,6 +483,8 @@ export class DdSdkReactNative {
         if (getRemoteConfigurationId(configuration) !== undefined) {
             additionalConfiguration[REMOTE_CONFIGURATION_APPLIED_KEY] =
                 params.remoteConfigurationApplied;
+        } else {
+            delete additionalConfiguration[REMOTE_CONFIGURATION_APPLIED_KEY];
         }
 
         const rumConfiguration =
