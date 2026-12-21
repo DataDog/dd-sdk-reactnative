@@ -96,6 +96,7 @@ describe('RemoteConfigurationState', () => {
         ['a number', '42'],
         ['missing id', JSON.stringify({ ...validDocument, id: undefined })],
         ['empty id', JSON.stringify({ ...validDocument, id: '' })],
+        ['blank id', JSON.stringify({ ...validDocument, id: ' \t\n' })],
         ['non-string site', JSON.stringify({ ...validDocument, site: 1 })],
         ['unknown site', JSON.stringify({ ...validDocument, site: 'us6' })],
         ['uppercase site', JSON.stringify({ ...validDocument, site: 'US1' })],

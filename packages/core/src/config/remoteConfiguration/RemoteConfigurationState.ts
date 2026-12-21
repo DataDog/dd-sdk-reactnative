@@ -47,7 +47,7 @@ const readSnapshot = (): RemoteConfigurationValues | null => {
         if (
             !isObject(parsed) ||
             typeof parsed.id !== 'string' ||
-            parsed.id === '' ||
+            parsed.id.trim() === '' ||
             !isNormalizedSite(parsed.site)
         ) {
             warn('Ignoring an invalid Remote Configuration snapshot.');

@@ -88,7 +88,7 @@ export const matchesConfiguration = (
     site: unknown
 ): boolean =>
     typeof rcId === 'string' &&
-    rcId !== '' &&
+    rcId.trim() !== '' &&
     rcId === snapshot.id &&
     normalizeSite(site) === snapshot.site;
 

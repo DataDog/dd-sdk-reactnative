@@ -98,6 +98,19 @@ describe('matchesConfiguration', () => {
         expect(matchesConfiguration(createSnapshot(), rcId, site)).toBe(false);
     });
 
+    it('never matches a blank id', () => {
+        const snapshot = createSnapshot({ id: ' \t\n' });
+
+        expect(matchesConfiguration(snapshot, ' \t\n', 'EU')).toBe(false);
+    });
+
+    it('matches the id without trimming it', () => {
+        const snapshot = createSnapshot({ id: ' rc-id ' });
+
+        expect(matchesConfiguration(snapshot, ' rc-id ', 'EU')).toBe(true);
+        expect(matchesConfiguration(snapshot, 'rc-id', 'EU')).toBe(false);
+    });
+
     it('never matches a snapshot with a site that is not normalized', () => {
         const snapshot = createSnapshot({ site: 'us6' as NormalizedSite });
 
