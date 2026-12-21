@@ -9,6 +9,14 @@
 
 ## Feature Flags & Experimentation
 
-/packages/core/src/flags/ @DataDog/rum-mobile @DataDog/rum-mobile-reactnative @DataDog/feature-flagging-and-experimentation-sdk
-/packages/react-native-openfeature/ @DataDog/rum-mobile @DataDog/rum-mobile-reactnative @DataDog/feature-flagging-and-experimentation-sdk
-/packages/react-native-openfeature/README.md @DataDog/documentation @DataDog/rum-mobile @DataDog/rum-mobile-reactnative @DataDog/feature-flagging-and-experimentation-sdk
+# Flags-only paths. FF&E reviews these; RUM Mobile stays on shared code.
+/packages/core/src/flags/ @DataDog/feature-flagging-and-experimentation-sdk
+/packages/core/src/specs/NativeDdFlags.ts @DataDog/feature-flagging-and-experimentation-sdk
+/packages/core/ios/Sources/DdFlags* @DataDog/feature-flagging-and-experimentation-sdk
+/packages/core/ios/Tests/DdFlags* @DataDog/feature-flagging-and-experimentation-sdk
+/packages/core/android/src/**/DdFlags* @DataDog/feature-flagging-and-experimentation-sdk
+/example/src/flags/ @DataDog/feature-flagging-and-experimentation-sdk
+/example/src/components/FlagsSourceToggle.tsx @DataDog/feature-flagging-and-experimentation-sdk
+/example-new-architecture/flags/ @DataDog/feature-flagging-and-experimentation-sdk
+/packages/react-native-openfeature/ @DataDog/feature-flagging-and-experimentation-sdk
+/packages/react-native-openfeature/README.md @DataDog/documentation @DataDog/feature-flagging-and-experimentation-sdk
