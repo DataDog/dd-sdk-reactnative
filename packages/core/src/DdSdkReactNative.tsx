@@ -23,6 +23,19 @@ import type { LogsNativeConfiguration } from './config/features/LogsConfiguratio
 import type { RumNativeConfiguration } from './config/features/RumConfigurationNative';
 import { RUM_DEFAULTS } from './config/features/RumConfiguration';
 import type { TraceNativeConfiguration } from './config/features/TraceConfigurationNative';
+import {
+    setRemoteConfigurationApplied,
+    getRemoteConfigurationSnapshot
+} from './config/remoteConfiguration/RemoteConfigurationState';
+import {
+    applyRemoteConfiguration,
+    cloneWithPrototype
+} from './config/remoteConfiguration/applyRemoteConfiguration';
+import {
+    getRemoteConfigurationId,
+    resolveRemoteConfiguration
+} from './config/remoteConfiguration/resolveRemoteConfiguration';
+import { REMOTE_CONFIGURATION_APPLIED_KEY } from './config/remoteConfiguration/types';
 import type { InitializationModeForTelemetry } from './config/types/InitializationModeForTelemetry';
 import { SdkVerbosity } from './config/types/SdkVerbosity';
 import type { TrackingConsent } from './config/types/TrackingConsent';
@@ -44,6 +57,11 @@ import { UserInfoSingleton } from './sdk/UserInfoSingleton/UserInfoSingleton';
 import type { UserInfo } from './sdk/UserInfoSingleton/types';
 import { adaptLongTaskThreshold } from './utils/longTasksUtils';
 import { version as sdkVersion } from './version';
+
+type InitializationParams = {
+    initializationModeForTelemetry: InitializationModeForTelemetry;
+    remoteConfigurationApplied: boolean;
+};
 
 /**
  * This class initializes the Datadog SDK, and sets up communication with the server.
@@ -67,18 +85,22 @@ export class DdSdkReactNative {
     static initialize = async (
         configuration: CoreConfiguration
     ): Promise<void> => {
-        await DdSdkReactNative.initializeNativeSDK(configuration, {
-            initializationModeForTelemetry: 'LEGACY'
+        const {
+            configuration: resolvedConfiguration,
+            applied
+        } = resolveRemoteConfiguration(configuration);
+
+        await DdSdkReactNative.initializeNativeSDK(resolvedConfiguration, {
+            initializationModeForTelemetry: 'LEGACY',
+            remoteConfigurationApplied: applied
         });
 
-        DdSdkReactNative.enableFeatures(configuration);
+        DdSdkReactNative.enableFeatures(resolvedConfiguration);
     };
 
     private static initializeNativeSDK = async (
         configuration: CoreConfiguration,
-        params: {
-            initializationModeForTelemetry: InitializationModeForTelemetry;
-        }
+        params: InitializationParams
     ): Promise<void> => {
         if (GlobalState.isInitialized) {
             InternalLog.log(
@@ -100,6 +122,7 @@ export class DdSdkReactNative {
         await DdSdk.initialize(
             DdSdkReactNative.buildConfiguration(configuration, params)
         );
+        setRemoteConfigurationApplied(params.remoteConfigurationApplied);
 
         InternalLog.log('Datadog SDK was initialized', SdkVerbosity.INFO);
         GlobalState.isInitialized = true;
@@ -112,21 +135,29 @@ export class DdSdkReactNative {
     static _initializeFromDatadogProvider = async (
         configuration: DatadogProviderConfiguration
     ): Promise<void> => {
-        DdSdkReactNative.enableFeatures(configuration);
+        const {
+            configuration: resolvedConfiguration,
+            applied
+        } = resolveRemoteConfiguration(configuration);
+
+        DdSdkReactNative.enableFeatures(resolvedConfiguration);
         if (configuration instanceof FileBasedConfiguration) {
-            return DdSdkReactNative.initializeNativeSDK(configuration, {
-                initializationModeForTelemetry: 'FILE'
+            return DdSdkReactNative.initializeNativeSDK(resolvedConfiguration, {
+                initializationModeForTelemetry: 'FILE',
+                remoteConfigurationApplied: applied
             });
         }
         if (configuration.initializationMode === InitializationMode.SYNC) {
-            return DdSdkReactNative.initializeNativeSDK(configuration, {
-                initializationModeForTelemetry: 'SYNC'
+            return DdSdkReactNative.initializeNativeSDK(resolvedConfiguration, {
+                initializationModeForTelemetry: 'SYNC',
+                remoteConfigurationApplied: applied
             });
         }
         if (configuration.initializationMode === InitializationMode.ASYNC) {
             const initNative = () =>
-                DdSdkReactNative.initializeNativeSDK(configuration, {
-                    initializationModeForTelemetry: 'ASYNC'
+                DdSdkReactNative.initializeNativeSDK(resolvedConfiguration, {
+                    initializationModeForTelemetry: 'ASYNC',
+                    remoteConfigurationApplied: applied
                 });
 
             // We rely on requestIdleCallback for RN >= 0.76 to make sure that the SDK initialization
@@ -148,8 +179,9 @@ export class DdSdkReactNative {
         }
         // TODO: Remove when DdSdkReactNativeConfiguration is deprecated
         if (configuration instanceof CoreConfiguration) {
-            return DdSdkReactNative.initializeNativeSDK(configuration, {
-                initializationModeForTelemetry: 'SYNC'
+            return DdSdkReactNative.initializeNativeSDK(resolvedConfiguration, {
+                initializationModeForTelemetry: 'SYNC',
+                remoteConfigurationApplied: applied
             });
         }
     };
@@ -167,8 +199,15 @@ export class DdSdkReactNative {
         features: AutoInstrumentationConfiguration
     ): Promise<void> => {
         DdSdkReactNative.features = features;
+        // The RC ID is only known at initialization: overlay the stored document
+        // without matching, so instrumentation starts with the remote values.
         DdSdkReactNative.enableFeatures(
-            addDefaultValuesToAutoInstrumentationConfiguration(features)
+            addDefaultValuesToAutoInstrumentationConfiguration(
+                applyRemoteConfiguration(
+                    features,
+                    getRemoteConfigurationSnapshot()
+                )
+            )
         );
     };
     /**
@@ -185,9 +224,14 @@ export class DdSdkReactNative {
             return new Promise(resolve => resolve());
         }
 
-        const builtConfiguration = buildConfigurationFromPartialConfiguration(
-            DdSdkReactNative.features,
-            configuration
+        const {
+            configuration: builtConfiguration,
+            applied
+        } = resolveRemoteConfiguration(
+            buildConfigurationFromPartialConfiguration(
+                DdSdkReactNative.features,
+                configuration
+            )
         );
 
         // The XHRProxy was installed at provider mount with the features'
@@ -201,7 +245,8 @@ export class DdSdkReactNative {
         });
 
         return DdSdkReactNative.initializeNativeSDK(builtConfiguration, {
-            initializationModeForTelemetry: 'PARTIAL'
+            initializationModeForTelemetry: 'PARTIAL',
+            remoteConfigurationApplied: applied
         });
     };
 
@@ -402,23 +447,20 @@ export class DdSdkReactNative {
 
     private static buildConfiguration = (
         configuration: CoreConfiguration,
-        params: {
-            initializationModeForTelemetry: InitializationModeForTelemetry;
-        }
+        params: InitializationParams
     ): DdSdkNativeConfiguration => {
-        if (configuration.additionalConfiguration === undefined) {
-            configuration.additionalConfiguration = {};
-        }
-        configuration.additionalConfiguration[DdSdkReactNative.DD_SOURCE_KEY] =
+        // The payload is built on new objects so that the configuration of the caller is never mutated.
+        const additionalConfiguration: { [k: string]: any } = {
+            ...configuration.additionalConfiguration
+        };
+        additionalConfiguration[DdSdkReactNative.DD_SOURCE_KEY] =
             'react-native';
-        configuration.additionalConfiguration[
-            DdSdkReactNative.DD_SDK_VERSION
-        ] = sdkVersion;
+        additionalConfiguration[DdSdkReactNative.DD_SDK_VERSION] = sdkVersion;
 
         if (configuration.version) {
-            configuration.additionalConfiguration[
-                DdSdkReactNative.DD_VERSION
-            ] = `${configuration.version}${
+            additionalConfiguration[DdSdkReactNative.DD_VERSION] = `${
+                configuration.version
+            }${
                 configuration.versionSuffix
                     ? `-${configuration.versionSuffix}`
                     : ''
@@ -427,18 +469,27 @@ export class DdSdkReactNative {
         // If both version and version suffix are provided, we merge them into the version field.
         // To avoid adding it in again the native part, we only set it if the version isn't set.
         if (configuration.versionSuffix && !configuration.version) {
-            configuration.additionalConfiguration[
+            additionalConfiguration[
                 DdSdkReactNative.DD_VERSION_SUFFIX
             ] = `-${configuration.versionSuffix}`;
         }
 
         if (reactNativeVersion) {
-            configuration.additionalConfiguration[
+            additionalConfiguration[
                 DdSdkReactNative.DD_REACT_NATIVE_VERSION
             ] = `${reactNativeVersion}`;
         }
 
-        const rumConfiguration = configuration.rumConfiguration;
+        if (getRemoteConfigurationId(configuration) !== undefined) {
+            additionalConfiguration[REMOTE_CONFIGURATION_APPLIED_KEY] =
+                params.remoteConfigurationApplied;
+        } else {
+            delete additionalConfiguration[REMOTE_CONFIGURATION_APPLIED_KEY];
+        }
+
+        const rumConfiguration =
+            configuration.rumConfiguration &&
+            cloneWithPrototype(configuration.rumConfiguration);
         if (rumConfiguration) {
             const longTaskThresholdMs =
                 rumConfiguration.longTaskThresholdMs ||
@@ -448,7 +499,7 @@ export class DdSdkReactNative {
             );
 
             const nativeLongTaskThresholdMs =
-                configuration.rumConfiguration?.nativeLongTaskThresholdMs ??
+                rumConfiguration.nativeLongTaskThresholdMs ??
                 RUM_DEFAULTS.nativeLongTaskThresholdMs;
             rumConfiguration.nativeLongTaskThresholdMs = adaptLongTaskThreshold(
                 nativeLongTaskThresholdMs
@@ -466,7 +517,7 @@ export class DdSdkReactNative {
             RUM_DEFAULTS.trackErrors;
 
         return new DdSdkNativeConfiguration(
-            configuration.additionalConfiguration,
+            additionalConfiguration,
             configuration.clientToken,
             configuration.env,
             configuration.site,
