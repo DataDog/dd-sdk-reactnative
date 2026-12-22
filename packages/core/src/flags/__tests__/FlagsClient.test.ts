@@ -539,6 +539,47 @@ describe('FlagsClient', () => {
         );
 
     describe('setConfiguration', () => {
+        it('retains the loaded snapshot, context and tracking when a candidate evaluator is rejected', () => {
+            const client = DdFlags.getClient('transactional-replacement');
+            const context = { targetingKey: 'user-1', country: 'US' };
+            client.setConfiguration(buildConfig(offlineFlags, context));
+            client.setEvaluationContextWithoutFetching({
+                targetingKey: 'user-1',
+                attributes: { country: 'US' }
+            });
+            const before = client.getBooleanDetails('offline-bool', false);
+            const evaluate = jest.fn();
+            expect(
+                client.__ddTrySetOfflineEvaluator(() => ({
+                    reconcile: () => ({
+                        status: 'error',
+                        errorCode: 'INVALID_CONTEXT'
+                    }),
+                    evaluate
+                }))
+            ).toEqual({ status: 'error', errorCode: 'INVALID_CONTEXT' });
+
+            expect(client.getBooleanDetails('offline-bool', false)).toEqual(
+                before
+            );
+            expect(evaluate).not.toHaveBeenCalled();
+            expect(
+                NativeModules.DdFlags.trackEvaluation
+            ).toHaveBeenLastCalledWith(
+                'transactional-replacement',
+                'offline-bool',
+                expect.objectContaining({
+                    value: true,
+                    allocationKey: 'alloc-1'
+                }),
+                'user-1',
+                { country: 'US' }
+            );
+            expect(
+                NativeModules.DdFlags.setEvaluationContext
+            ).not.toHaveBeenCalled();
+        });
+
         it('serves flags from the configuration without a native fetch', () => {
             const flagsClient = DdFlags.getClient();
 
