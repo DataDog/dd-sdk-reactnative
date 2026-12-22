@@ -83,6 +83,7 @@ describe('DatadogProvider', () => {
                     "trackNetworkRequests": false,
                   },
                   "env": "fakeEnv",
+                  "instanceName": undefined,
                   "logsConfiguration": undefined,
                   "proxyConfiguration": undefined,
                   "rumConfiguration": RumConfiguration {

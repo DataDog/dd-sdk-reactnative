@@ -11,15 +11,17 @@ import DatadogInternal
 public class DdTelemetry {
     public static func sendTelemetryLog(message: String, attributes: [String: any Encodable], config: [String: any Encodable]) {
         let id = (config["onlyOnce"] as? Bool) == true ? message : UUID().uuidString
-        CoreRegistry.default.telemetry.debug(id: id, message: message, attributes: attributes)
+        DatadogSDKWrapper.shared.core.telemetry.debug(id: id, message: message, attributes: attributes)
     }
 
     public static func telemetryDebug(id: String, message: String) {
-        return Datadog._internal.telemetry.debug(id: id, message: message)
+        return DatadogSDKWrapper.shared.core.telemetry.debug(id: id, message: message)
     }
 
     public static func telemetryError(id: String, message: String, kind: String?, stack: String?) {
-        return Datadog._internal.telemetry.error(id: id, message: message, kind: kind, stack: stack)
+        return DatadogSDKWrapper.shared.core.telemetry.error(
+            id: id, message: message, kind: kind ?? "unknown", stack: stack ?? "unknown"
+        )
     }
 
     public static func overrideTelemetryConfiguration(
@@ -34,7 +36,7 @@ public class DdTelemetry {
         trackNativeLongTasks: Bool? = nil,
         trackNetworkRequests: Bool? = nil
     ) {
-        CoreRegistry.default.telemetry.configuration(
+        DatadogSDKWrapper.shared.core.telemetry.configuration(
             initializationType: initializationType,
             reactNativeVersion: reactNativeVersion,
             reactVersion: reactVersion,

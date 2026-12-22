@@ -567,6 +567,35 @@ describe('DdSdkReactNative', () => {
             ).toBe('2.0.0');
         });
 
+        it('initializes the default instance when no instance name is specified', async () => {
+            // GIVEN
+            const configuration = new CoreConfiguration('2', 'env');
+            configuration.rumConfiguration = new RumConfiguration('1');
+
+            // WHEN
+            await DdSdkReactNative.initialize(configuration);
+
+            // THEN
+            const ddSdkConfiguration = NativeModules.DdSdk.initialize.mock
+                .calls[0][0] as DdSdkNativeConfiguration;
+            expect(ddSdkConfiguration.instanceName).toBeUndefined();
+        });
+
+        it('initializes with the instance name when one is specified', async () => {
+            // GIVEN
+            const configuration = new CoreConfiguration('2', 'env');
+            configuration.rumConfiguration = new RumConfiguration('1');
+            configuration.instanceName = 'embedded-instance';
+
+            // WHEN
+            await DdSdkReactNative.initialize(configuration);
+
+            // THEN
+            const ddSdkConfiguration = NativeModules.DdSdk.initialize.mock
+                .calls[0][0] as DdSdkNativeConfiguration;
+            expect(ddSdkConfiguration.instanceName).toBe('embedded-instance');
+        });
+
         it('initialized with a version suffix when a version suffix is specified', async () => {
             // GIVEN
             const fakeAppId = '1';

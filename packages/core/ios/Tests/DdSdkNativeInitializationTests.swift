@@ -36,6 +36,7 @@ class DdSdkNativeInitializationTests: XCTestCase {
         let configuration = nativeInitialization.getConfigurationFromJSONFile()
         XCTAssertEqual(configuration?.clientToken, "fake-client-token")
         XCTAssertEqual(configuration?.env, "fake-env")
+        XCTAssertEqual(configuration?.instanceName, "fake-instance")
         XCTAssertEqual(configuration?.rumConfiguration?.applicationId, "fake-app-id")
         XCTAssertEqual(configuration?.rumConfiguration?.longTaskThresholdMs, 44.0)
         XCTAssertEqual(configuration?.rumConfiguration?.sessionSampleRate, 80.0)
@@ -86,6 +87,7 @@ class DdSdkNativeInitializationTests: XCTestCase {
         XCTAssertEqual(configuration?.env, "fake-env")
         XCTAssertEqual(configuration?.rumConfiguration?.applicationId, "fake-app-id")
         XCTAssertEqual(configuration?.rumConfiguration?.longTaskThresholdMs, 0.0)
+        XCTAssertNil(configuration?.instanceName)
         XCTAssertEqual(configuration?.rumConfiguration?.sessionSampleRate, 100.0)
         XCTAssertEqual(configuration?.site, .us1)
         XCTAssertEqual(configuration?.trackingConsent, .pending) // This is different from JS and Android which have granted by default.

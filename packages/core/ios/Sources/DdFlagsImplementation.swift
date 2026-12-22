@@ -11,18 +11,24 @@ import DatadogFlags
 
 @objc
 public class DdFlagsImplementation: NSObject {
-    private let core: DatadogCoreProtocol
+    private let coreProvider: () -> DatadogCoreProtocol
+    private var core: DatadogCoreProtocol { coreProvider() }
 
     internal var clientProviders: [String: () -> FlagsClientProtocol] = [:]
 
     /// Exposing this initializer for testing purposes. React Native will always use the default initializer.
     internal init(core: DatadogCoreProtocol) {
-        self.core = core
+        self.coreProvider = { core }
+    }
+
+    private init(coreProvider: @escaping () -> DatadogCoreProtocol) {
+        self.coreProvider = coreProvider
     }
 
     @objc
     public override convenience init() {
-        self.init(core: CoreRegistry.default)
+        // Resolved on each use, so that it targets the core instance used by the React Native SDK.
+        self.init(coreProvider: { DatadogSDKWrapper.shared.core })
     }
 
     @objc
@@ -31,7 +37,7 @@ public class DdFlagsImplementation: NSObject {
         clientProviders.removeAll()
 
         if let config = configuration.asFlagsConfiguration() {
-            Flags.enable(with: config)
+            Flags.enable(with: config, in: core)
         } else {
             consolePrint("Invalid configuration provided for Flags. Feature initialization skipped.", .error)
         }

@@ -22,6 +22,9 @@ internal class DatadogSDKReactNativeWebViewTests: XCTestCase {
 
     override func tearDown() {
         CoreRegistry.unregisterDefault()
+        DatadogSDKWrapper.shared.onSdkInitializedListeners = []
+        DatadogSDKWrapper.shared.hasInitializedCore = false
+        DatadogSDKWrapper.shared.isInstanceResolved = false
     }
     
     func testDatadogWebViewManagerReturnsDatadogWebView() {
@@ -101,7 +104,9 @@ internal class DatadogSDKReactNativeWebViewTests: XCTestCase {
 
         let expectation = self.expectation(description: "WebView tracking is enabled through the listener.")
         DispatchQueue.main.async {
-            expectation.fulfill()
+            DispatchQueue.main.async {
+                expectation.fulfill()
+            }
         }
 
         // Then
@@ -121,6 +126,8 @@ internal class DatadogSDKReactNativeWebViewTests: XCTestCase {
         }
 
         view.addSubview(WKWebView())
+        CoreRegistry.unregisterDefault()
+        DatadogSDKWrapper.shared.callInitialize()
 
         XCTAssertFalse(view.isTrackingEnabled)
 
@@ -138,6 +145,102 @@ internal class DatadogSDKReactNativeWebViewTests: XCTestCase {
         wait(for: [expectation], timeout: 6)
         // When
         XCTAssertTrue(view.isTrackingEnabled)
+    }
+
+    func testEveryDatadogWebViewRegisteredBeforeInitializationIsTracked() {
+        // Given: one view manager, two WebViews registered before initialization
+        CoreRegistry.unregisterDefault()
+        let viewManager = RCTDatadogWebViewManager()
+        guard let firstView = viewManager.view() as? RCTDatadogWebView,
+              let secondView = viewManager.view() as? RCTDatadogWebView else {
+            XCTFail()
+            return
+        }
+        firstView.addSubview(WKWebView())
+        secondView.addSubview(WKWebView())
+
+        let selector = NSSelectorFromString("setupDatadogWebView:view:")
+        viewManager.perform(selector, with: NSArray(objects: "example1.com"), with: firstView)
+        viewManager.perform(selector, with: NSArray(objects: "example2.com"), with: secondView)
+        XCTAssertFalse(firstView.isTrackingEnabled)
+        XCTAssertFalse(secondView.isTrackingEnabled)
+
+        // When
+        DatadogSDKWrapper.shared.callInitialize()
+
+        let expectation = self.expectation(description: "WebView tracking is enabled through the listeners.")
+        DispatchQueue.main.async {
+            DispatchQueue.main.async {
+                expectation.fulfill()
+            }
+        }
+
+        // Then
+        wait(for: [expectation], timeout: 6)
+        XCTAssertTrue(firstView.isTrackingEnabled)
+        XCTAssertTrue(secondView.isTrackingEnabled)
+    }
+
+    func testDatadogWebViewUsesTheLatestHostsSetBeforeInitialization() {
+        // Given: the allowed hosts of a WebView change before initialization
+        CoreRegistry.unregisterDefault()
+        let viewManager = RCTDatadogWebViewManager()
+        guard let view = viewManager.view() as? RCTDatadogWebView else {
+            XCTFail()
+            return
+        }
+        let wkWebView = WKWebView()
+        view.addSubview(wkWebView)
+
+        let selector = NSSelectorFromString("setupDatadogWebView:view:")
+        viewManager.perform(selector, with: NSArray(objects: "old-host.com"), with: view)
+        viewManager.perform(selector, with: NSArray(objects: "new-host.com"), with: view)
+
+        // When
+        DatadogSDKWrapper.shared.callInitialize()
+
+        let expectation = self.expectation(description: "WebView tracking is enabled through the listener.")
+        DispatchQueue.main.async {
+            DispatchQueue.main.async {
+                expectation.fulfill()
+            }
+        }
+
+        // Then: tracking uses the latest hosts
+        wait(for: [expectation], timeout: 6)
+        XCTAssertTrue(view.isTrackingEnabled)
+        let scripts = wkWebView.configuration.userContentController.userScripts.map { $0.source }.joined()
+        XCTAssertTrue(scripts.contains("new-host.com"))
+        XCTAssertFalse(scripts.contains("old-host.com"))
+    }
+
+    func testDatadogWebViewIsNotTrackedIntoHostInstanceBeforeInitialization() {
+        // Given: the host app runs the default instance, the React Native SDK is not initialized yet
+        CoreRegistry.unregisterDefault()
+        Datadog.initialize(
+            with: Datadog.Configuration(clientToken: "host-token", env: "host-env"),
+            trackingConsent: .granted
+        )
+
+        let viewManager = RCTDatadogWebViewManager()
+        guard let view = viewManager.view() as? RCTDatadogWebView else {
+            XCTFail()
+            return
+        }
+        view.addSubview(WKWebView())
+
+        // When
+        let selector = NSSelectorFromString("setupDatadogWebView:view:")
+        viewManager.perform(selector, with: NSArray(objects: "example1.com"), with: view)
+
+        let expectation = self.expectation(description: "Main queue is drained")
+        DispatchQueue.main.async {
+            expectation.fulfill()
+        }
+
+        // Then: the WebView waits for the React Native SDK instance
+        wait(for: [expectation], timeout: 6)
+        XCTAssertFalse(view.isTrackingEnabled)
     }
 
     func testDatadogWebViewJavascriptEnabled() {

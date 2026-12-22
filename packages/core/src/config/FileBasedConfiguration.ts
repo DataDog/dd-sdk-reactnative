@@ -155,6 +155,7 @@ export const getJSONConfiguration = (
             configuration.batchProcessingLevel
         ),
         uploadFrequency: buildUploadFrequency(configuration.uploadFrequency),
+        instanceName: configuration.instanceName,
         proxyConfiguration: buildProxyConfiguration(
             configuration.proxyConfiguration
         ),

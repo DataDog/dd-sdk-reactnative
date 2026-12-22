@@ -123,20 +123,20 @@ public class DdSessionReplayImplementation: NSObject {
             sessionReplayConfiguration.setAdditionalNodeRecorders(additionalNodeRecordersProvider())
         }
                 
-        sessionReplay.enable(with: sessionReplayConfiguration, in: CoreRegistry.default)
+        sessionReplay.enable(with: sessionReplayConfiguration, in: DatadogSDKWrapper.shared.core)
 
         resolve(nil)
     }
     
     @objc
     public func startRecording(resolve: @escaping RCTPromiseResolve, reject: @escaping RCTPromiseReject) -> Void {
-        sessionReplay.startRecording(in: CoreRegistry.default)
+        sessionReplay.startRecording(in: DatadogSDKWrapper.shared.core)
         resolve(nil)
     }
     
     @objc
     public func stopRecording(resolve: @escaping RCTPromiseResolve, reject: @escaping RCTPromiseReject) -> Void {
-        sessionReplay.stopRecording(in: CoreRegistry.default)
+        sessionReplay.stopRecording(in: DatadogSDKWrapper.shared.core)
         resolve(nil)
     }
     

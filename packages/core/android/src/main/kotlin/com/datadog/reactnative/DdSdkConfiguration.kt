@@ -27,6 +27,7 @@ import java.net.Proxy
  * @param logsConfiguration Configuration for the Logs feature module.
  * @param traceConfiguration Configuration for the Traces (APM) feature module.
  * @param configurationForTelemetry Additional configuration data for Datadog telemetry.
+ * @param instanceName Name of the Datadog SDK core instance used by the React Native SDK. `null` uses the default instance.
  */
 data class DdSdkConfiguration(
     val additionalConfiguration: Map<String, Any?>? = null,
@@ -43,7 +44,8 @@ data class DdSdkConfiguration(
     val rumConfiguration: RumConfiguration? = null,
     val logsConfiguration: LogsConfiguration? = null,
     val traceConfiguration: TraceConfiguration? = null,
-    val configurationForTelemetry: ConfigurationForTelemetry? = null
+    val configurationForTelemetry: ConfigurationForTelemetry? = null,
+    val instanceName: String? = null
 )
 
 /**
@@ -149,7 +151,8 @@ internal data class JSONDdSdkConfiguration(
     val site: String? = null,
     val rumConfiguration: JSONRumConfiguration? = null,
     val logsConfiguration: JSONLogsConfiguration? = null,
-    val traceConfiguration: JSONTraceConfiguration? = null
+    val traceConfiguration: JSONTraceConfiguration? = null,
+    val instanceName: String? = null
 )
 
 internal data class JSONRumConfiguration(

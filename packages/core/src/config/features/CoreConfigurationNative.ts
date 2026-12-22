@@ -45,6 +45,7 @@ export class DdSdkNativeConfiguration {
             trackNetworkRequests: boolean;
             reactVersion: string;
             reactNativeVersion: string;
-        } // eslint-disable-next-line no-empty-function
+        },
+        readonly instanceName?: string // eslint-disable-next-line no-empty-function
     ) {}
 }

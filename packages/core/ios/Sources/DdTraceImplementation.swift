@@ -25,7 +25,7 @@ public class DdTraceImplementation: NSObject {
 
     @objc
     public override convenience init() {
-        self.init { Tracer.shared() }
+        self.init { Tracer.shared(in: DatadogSDKWrapper.shared.core) }
     }
 
     @objc

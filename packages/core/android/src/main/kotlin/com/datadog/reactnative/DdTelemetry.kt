@@ -25,8 +25,8 @@ class DdTelemetry {
     // and make sure it is only after SDK is initialized.
     private var telemetryProxy: _InternalProxy._TelemetryProxy? = null
         get() {
-            if (field == null && Datadog.isInitialized()) {
-                field = Datadog._internalProxy()._telemetry
+            if (field == null && DatadogSDKWrapperStorage.isInitialized()) {
+                field = Datadog._internalProxy(DatadogSDKWrapperStorage.instanceName)._telemetry
             }
 
             return field
@@ -42,7 +42,7 @@ class DdTelemetry {
      * @param config configuration options for the telemetry log (e.g. `onlyOnce` flag)
      */
     fun sendTelemetryLog(message: String, attributes: ReadableMap, config: ReadableMap) {
-        val core = Datadog.getInstance() as FeatureSdkCore?
+        val core = DatadogSDKWrapperStorage.getSdkCore() as FeatureSdkCore?
         val logger = core?.internalLogger;
 
         val additionalProperties = attributes.toMap()
