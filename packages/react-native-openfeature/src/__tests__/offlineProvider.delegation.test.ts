@@ -125,6 +125,41 @@ describe('Offline provider delegates to DatadogCoreProvider', () => {
         expect(NativeDdFlags.setEvaluationContext).not.toHaveBeenCalled();
     });
 
+    it('strips assignment authorization from direct FlagsClient contexts before matching and native tracking', async () => {
+        const { provider, name, flagsClient } = setup(
+            precomputedConfiguration()
+        );
+        await OpenFeature.setProviderAndWait(name, provider);
+        const context = {
+            targetingKey: 'user-1',
+            attributes: {
+                country: 'US',
+                dd_assignment_token: 'synthetic-credential'
+            }
+        };
+
+        expect(
+            flagsClient.setEvaluationContextWithoutFetching(context)
+        ).toMatchObject({ status: 'ready' });
+        expect(flagsClient.getBooleanValue('boolean-flag', false)).toBe(true);
+        expect(NativeDdFlags.trackEvaluation).toHaveBeenCalledTimes(1);
+        expect(NativeDdFlags.trackEvaluation).toHaveBeenCalledWith(
+            name,
+            'boolean-flag',
+            expect.objectContaining({ value: true }),
+            'user-1',
+            { country: 'US' }
+        );
+        expect(context).toEqual({
+            targetingKey: 'user-1',
+            attributes: {
+                country: 'US',
+                dd_assignment_token: 'synthetic-credential'
+            }
+        });
+        expect(NativeDdFlags.setEvaluationContext).not.toHaveBeenCalled();
+    });
+
     it('tracks serial ID zero from a rules-only evaluation', async () => {
         const configuration = rulesConfiguration();
         const flag = configuration.rules.response.flags['test-flag'];
