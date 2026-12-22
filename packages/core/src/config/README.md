@@ -9,6 +9,8 @@ Paths without a directory are in `packages/core/src/config/`. Paths that start w
 - **JS-only**: read only by JavaScript instrumentation, for example `trackFetchResources`, `actionNameAttribute`, or `headerCaptureRules`. Native code never sees them.
 - **Native-forwarded**: serialized across the bridge and applied by the native SDKs, for example `nativeViewTracking` (both platforms), `nativeIosResourceTracking` and `appHangThreshold` (iOS only), or `trackNonFatalAnrs` (Android only). Each option's JSDoc states which platforms it applies to.
 
+Some options exist at both levels under different names. `longTaskThresholdMs` sets the threshold for JavaScript long tasks, and `nativeLongTaskThresholdMs` sets the native SDKs' own long task threshold, which they call `longTaskThreshold`. When an option has a JS-level counterpart, the native one takes the `native` prefix.
+
 First, decide which kind your option is: a JS-only option touches about 10 files, and a native-forwarded one touches 20 or more.
 
 ## Initialization paths
@@ -30,7 +32,7 @@ Async initialization has two steps:
 
 So options that JavaScript instrumentation needs belong in `AutoInstrumentationConfiguration`, and options for the native SDK belong in `PartialInitializationConfiguration`. A native-forwarded option that customers may set at mount goes in both.
 
-Native-first init runs before any JavaScript and can run without a React context. It reads only native-forwarded options; JS-only options do not apply there.
+Native-first init runs before any JavaScript and can run without a React context. The native SDK reads its options from `datadog-configuration.json` only. The app still calls `initialize` from JavaScript (with placeholder credentials) to connect the JS layer: the native SDK skips re-initialization, so native-forwarded options passed from JavaScript are ignored, while JS-only options from that call apply.
 
 ## Data flow of a native-forwarded option
 
