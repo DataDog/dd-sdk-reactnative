@@ -21,7 +21,9 @@
       "example",
       "example-new-architecture",
       "example-spm",
-      "benchmarks"
+      "benchmarks",
+      "example-vega",
+      "example-vega/native-modules/*"
     ]
   },
   "scripts": {
