@@ -9,8 +9,6 @@ Paths without a directory are in `packages/core/src/config/`. Paths that start w
 - **JS-only**: read only by JavaScript instrumentation, for example `trackFetchResources`, `actionNameAttribute`, or `headerCaptureRules`. Native code never sees them.
 - **Native-forwarded**: serialized across the bridge and applied by the native SDKs, for example `nativeViewTracking` (both platforms), `nativeIosResourceTracking` and `appHangThreshold` (iOS only), or `trackNonFatalAnrs` (Android only). Each option's JSDoc states which platforms it applies to.
 
-Some options exist at both levels under different names. `longTaskThresholdMs` sets the threshold for JavaScript long tasks, and `nativeLongTaskThresholdMs` sets the native SDKs' own long task threshold, which they call `longTaskThreshold`. When an option has a JS-level counterpart, the native one takes the `native` prefix.
-
 First, decide which kind your option is: a JS-only option touches about 10 files, and a native-forwarded one touches 20 or more.
 
 ## Initialization paths
