@@ -30,7 +30,7 @@ Async initialization has two steps:
 
 So options that JavaScript instrumentation needs belong in `AutoInstrumentationConfiguration`, and options for the native SDK belong in `PartialInitializationConfiguration`. A native-forwarded option that customers may set at mount goes in both.
 
-Native-first init runs before any JavaScript and can run without a React context. The native SDK reads its options from `datadog-configuration.json` only. The app still calls `initialize` from JavaScript (with placeholder credentials) to connect the JS layer: the native SDK skips re-initialization, so native-forwarded options passed from JavaScript are ignored, while JS-only options from that call apply.
+Native-first init runs before any JavaScript and can run without a React context. The native SDK reads its options from `datadog-configuration.json` only. The app still calls `initialize` from JavaScript (with placeholder credentials) to connect the JS layer.
 
 ## Data flow of a native-forwarded option
 
