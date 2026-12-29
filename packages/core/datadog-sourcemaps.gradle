@@ -389,6 +389,12 @@ private def getServiceName(variant) {
         return project.ext.datadog.serviceName
     }
 
+    // On Expo, `expo-datadog` writes the customer's `serviceName` to the `datadog { }` block of
+    // dd-sdk-android-gradle-plugin, and doesn't set `project.ext.datadog`. So we fall back to it here.
+    // See https://github.com/DataDog/dd-sdk-reactnative/pull/956.
+    //
+    // This works because that plugin also has a `serviceName` option. For an option it doesn't have,
+    // the same fallback would break the build, so read it only from `project.ext.datadog`.
     if (project.hasProperty("datadog") && project.datadog.serviceName) {
         return project.datadog.serviceName
     }
