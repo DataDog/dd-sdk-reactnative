@@ -6,7 +6,7 @@
 
 import { DdRum, SdkVerbosity, InternalLog } from '@datadog/mobile-react-native';
 import type { AppStateStatus, NativeEventSubscription } from 'react-native';
-import { AppState, BackHandler } from 'react-native';
+import { AppState, BackHandler, Platform } from 'react-native';
 
 import { NavigationTimeline } from './NavigationTimeline';
 import type { StateEvent } from './NavigationTimeline';
@@ -16,6 +16,8 @@ import type {
     NavigationListener
 } from './react-navigation';
 import { transformViewKey } from './utils';
+
+const ANDROID_12_API_LEVEL = 31;
 
 const REACT_NAVIGATION_TRACKING_MODULE =
     'com.datadog.reactnative.rum.react_navigation_tracking';
@@ -114,6 +116,14 @@ class RumReactNavigationTracking {
 
     private trackingState: 'TRACKING' | 'NOT_TRACKING' = 'NOT_TRACKING';
 
+    private backPressExitContainer: NavigationContainerRef | null = null;
+
+    private backPressExitOptions: NavigationTrackingOptions | undefined;
+
+    private backPressResumeSubscription?: NativeEventSubscription;
+
+    private isResumedAfterBackPressExit = false;
+
     /**
      * @internal
      * DO NOT USE: This API is for internal testing only.
@@ -145,7 +155,14 @@ class RumReactNavigationTracking {
 
     onBackPress = () => {
         if (this.isAppExitingOnBackPress()) {
-            this.stopTrackingViews(this.registeredContainer);
+            const container = this.registeredContainer;
+            const options: NavigationTrackingOptions = {
+                viewNamePredicate: this.viewNamePredicate,
+                viewTrackingPredicate: this.viewTrackingPredicate,
+                paramsTrackingPredicate: this.paramsTrackingPredicate
+            };
+            this.stopTrackingViews(container);
+            this.scheduleResumeAfterBackPressExit(container, options);
         }
         // We always return false so we make sure the react-navigation callback is called.
         // See https://reactnative.dev/docs/backhandler
@@ -164,6 +181,16 @@ class RumReactNavigationTracking {
         navigationRef: NavigationContainerRef | null,
         trackingOptions?: NavigationTrackingOptions
     ): void {
+        this.clearBackPressExitResume();
+        if (
+            this.isResumedAfterBackPressExit &&
+            navigationRef != null &&
+            this.registeredContainer != null &&
+            this.registeredContainer !== navigationRef
+        ) {
+            // The activity was recreated after the back press, so the resumed container is stale.
+            this.stopTrackingViews(this.registeredContainer);
+        }
         this.navigationTimeline?.addStartTrackingEvent();
 
         const {
@@ -221,6 +248,8 @@ class RumReactNavigationTracking {
      * @param navigationRef the reference to the real NavigationContainer.
      */
     stopTrackingViews(navigationRef: NavigationContainerRef | null): void {
+        this.clearBackPressExitResume();
+        this.isResumedAfterBackPressExit = false;
         this.navigationTimeline?.addStopTrackingEvent();
         this.previousRoute = undefined;
         if (navigationRef != null) {
@@ -264,7 +293,75 @@ class RumReactNavigationTracking {
         this.previousAppState = undefined;
         this.previousRouteKey = undefined;
         this.trackingState = 'NOT_TRACKING';
+        this.backPressExitContainer = null;
+        this.backPressExitOptions = undefined;
+        this.backPressResumeSubscription = undefined;
+        this.isResumedAfterBackPressExit = false;
         this.resetPredicates();
+    }
+
+    /**
+     * Since Android 12 (API 31), a back press on the root activity moves the app to the background
+     * instead of finishing it. The NavigationContainer stays mounted and `onReady` is not
+     * called again, so tracking is resumed here when the app becomes active.
+     */
+    private scheduleResumeAfterBackPressExit(
+        container: NavigationContainerRef | null,
+        options: NavigationTrackingOptions
+    ) {
+        if (
+            container == null ||
+            Platform.OS !== 'android' ||
+            Platform.Version < ANDROID_12_API_LEVEL
+        ) {
+            return;
+        }
+        this.backPressExitContainer = container;
+        this.backPressExitOptions = options;
+        this.backPressResumeSubscription = AppState.addEventListener(
+            'change',
+            this.onAppStateChangeAfterBackPressExit
+        );
+    }
+
+    private onAppStateChangeAfterBackPressExit = (
+        appStateStatus: AppStateStatus
+    ) => {
+        if (appStateStatus !== 'active') {
+            return;
+        }
+        const container = this.backPressExitContainer;
+        const options = this.backPressExitOptions;
+        this.clearBackPressExitResume();
+
+        if (container == null || this.registeredContainer != null) {
+            return;
+        }
+        this.startTrackingViews(container, options);
+        this.isResumedAfterBackPressExit = true;
+    };
+
+    private clearBackPressExitResume() {
+        if (this.backPressExitContainer == null) {
+            return;
+        }
+        this.backPressExitContainer = null;
+        this.backPressExitOptions = undefined;
+
+        // For versions of React Native below 0.65, addEventListener does not return a subscription.
+        if (this.backPressResumeSubscription) {
+            this.backPressResumeSubscription.remove();
+            this.backPressResumeSubscription = undefined;
+            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+            // @ts-ignore
+        } else if (AppState.removeEventListener) {
+            // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+            // @ts-ignore
+            AppState.removeEventListener(
+                'change',
+                this.onAppStateChangeAfterBackPressExit
+            );
+        }
     }
 
     private resetPredicates() {

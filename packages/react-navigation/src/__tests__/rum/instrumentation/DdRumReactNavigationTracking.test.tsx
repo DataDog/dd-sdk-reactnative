@@ -7,9 +7,9 @@
 
 import { DdRum, InternalLog } from '@datadog/mobile-react-native';
 import type { Route } from '@react-navigation/native-v5';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
 import mockBackHandler from 'react-native/Libraries/Utilities/__mocks__/BackHandler.js';
-import { AppState, BackHandler } from 'react-native';
+import { AppState, BackHandler, Platform } from 'react-native';
 import React, { createRef } from 'react';
 
 import type {
@@ -767,6 +767,217 @@ describe.each([
                         expect(DdRum.startView).toHaveBeenCalledTimes(1);
                     }
                 );
+
+                describe('after the app is closed with the Android back button', () => {
+                    const setAndroidApiLevel = (apiLevel: number) => {
+                        Object.defineProperty(Platform, 'OS', {
+                            configurable: true,
+                            get: () => 'android'
+                        });
+                        Object.defineProperty(Platform, 'Version', {
+                            configurable: true,
+                            get: () => apiLevel
+                        });
+                    };
+                    const originalOS = Object.getOwnPropertyDescriptor(
+                        Platform,
+                        'OS'
+                    );
+                    const originalVersion = Object.getOwnPropertyDescriptor(
+                        Platform,
+                        'Version'
+                    );
+
+                    beforeEach(() => {
+                        setAndroidApiLevel(31);
+                    });
+
+                    afterEach(() => {
+                        if (originalOS) {
+                            Object.defineProperty(Platform, 'OS', originalOS);
+                        }
+                        if (originalVersion) {
+                            Object.defineProperty(
+                                Platform,
+                                'Version',
+                                originalVersion
+                            );
+                        }
+                    });
+
+                    it('resumes tracking when the app becomes active with the same container mounted', async () => {
+                        // GIVEN
+                        const navigationRef = createRef<any>();
+                        render(
+                            <FakeNavigator1 navigationRef={navigationRef} />
+                        );
+                        DdRumReactNavigationTracking.startTrackingViews(
+                            navigationRef.current
+                        );
+                        mockBackHandler.mockPressBack();
+                        appStateMock.changeValue('background');
+                        mocked(DdRum.startView).mockClear();
+
+                        // WHEN the app is reopened without remounting the container
+                        appStateMock.changeValue('active');
+                        act(() => navigationRef.current.navigate('About'));
+
+                        // THEN
+                        expect(DdRum.startView).toHaveBeenNthCalledWith(
+                            1,
+                            expect.any(String),
+                            'Home'
+                        );
+                        expect(DdRum.startView).toHaveBeenLastCalledWith(
+                            expect.any(String),
+                            'About'
+                        );
+                    });
+
+                    it('keeps the tracking options when resuming tracking', async () => {
+                        // GIVEN
+                        const viewNamePredicate: ViewNamePredicate = (
+                            _route: Route<string, any | undefined>,
+                            trackedName: string
+                        ) => `Custom ${trackedName}`;
+                        const navigationRef = createRef<any>();
+                        render(
+                            <FakeNavigator1 navigationRef={navigationRef} />
+                        );
+                        DdRumReactNavigationTracking.startTrackingViews(
+                            navigationRef.current,
+                            { viewNamePredicate }
+                        );
+                        mockBackHandler.mockPressBack();
+                        appStateMock.changeValue('background');
+                        mocked(DdRum.startView).mockClear();
+
+                        // WHEN
+                        appStateMock.changeValue('active');
+
+                        // THEN
+                        expect(DdRum.startView).toHaveBeenCalledWith(
+                            expect.any(String),
+                            'Custom Home'
+                        );
+                    });
+
+                    it('does not resume tracking below Android 12', async () => {
+                        // GIVEN
+                        setAndroidApiLevel(30);
+                        const navigationRef = createRef<any>();
+                        render(
+                            <FakeNavigator1 navigationRef={navigationRef} />
+                        );
+                        DdRumReactNavigationTracking.startTrackingViews(
+                            navigationRef.current
+                        );
+                        mockBackHandler.mockPressBack();
+                        appStateMock.changeValue('background');
+                        mocked(DdRum.startView).mockClear();
+
+                        // WHEN
+                        appStateMock.changeValue('active');
+
+                        // THEN
+                        expect(DdRum.startView).not.toHaveBeenCalled();
+                        expect(appStateMock.listeners.change).toHaveLength(0);
+                    });
+
+                    it('drops the pending resume when a new container starts tracking first', async () => {
+                        // GIVEN
+                        const navigationRef1 = createRef<any>();
+                        const { unmount } = render(
+                            <FakeNavigator1 navigationRef={navigationRef1} />
+                        );
+                        DdRumReactNavigationTracking.startTrackingViews(
+                            navigationRef1.current
+                        );
+                        mockBackHandler.mockPressBack();
+                        unmount();
+
+                        // WHEN the activity is recreated with a new container
+                        const navigationRef2 = createRef<any>();
+                        render(
+                            <FakeNavigator2 navigationRef={navigationRef2} />
+                        );
+                        DdRumReactNavigationTracking.startTrackingViews(
+                            navigationRef2.current
+                        );
+                        appStateMock.changeValue('active');
+                        act(() => navigationRef2.current.navigate('About'));
+
+                        // THEN only the new container is tracked
+                        expect(appStateMock.listeners.change).toHaveLength(1);
+                        expect(DdRum.startView).toHaveBeenLastCalledWith(
+                            expect.any(String),
+                            'About'
+                        );
+                        expect(InternalLog.log).not.toHaveBeenCalledWith(
+                            DdRumReactNavigationTracking.NAVIGATION_REF_IN_USE_ERROR_MESSAGE,
+                            'error'
+                        );
+                    });
+
+                    it('replaces the resumed container when a new container starts tracking', async () => {
+                        // GIVEN the app becomes active before the recreated container is ready
+                        const navigationRef1 = createRef<any>();
+                        const { unmount } = render(
+                            <FakeNavigator1 navigationRef={navigationRef1} />
+                        );
+                        DdRumReactNavigationTracking.startTrackingViews(
+                            navigationRef1.current
+                        );
+                        mockBackHandler.mockPressBack();
+                        appStateMock.changeValue('background');
+                        unmount();
+                        appStateMock.changeValue('active');
+
+                        // WHEN
+                        const navigationRef2 = createRef<any>();
+                        render(
+                            <FakeNavigator2 navigationRef={navigationRef2} />
+                        );
+                        DdRumReactNavigationTracking.startTrackingViews(
+                            navigationRef2.current
+                        );
+                        act(() => navigationRef2.current.navigate('About'));
+
+                        // THEN
+                        expect(appStateMock.listeners.change).toHaveLength(1);
+                        expect(DdRum.startView).toHaveBeenLastCalledWith(
+                            expect.any(String),
+                            'About'
+                        );
+                        expect(InternalLog.log).not.toHaveBeenCalledWith(
+                            DdRumReactNavigationTracking.NAVIGATION_REF_IN_USE_ERROR_MESSAGE,
+                            'error'
+                        );
+                    });
+
+                    it('drops the pending resume when tracking is stopped manually', async () => {
+                        // GIVEN
+                        const navigationRef = createRef<any>();
+                        render(
+                            <FakeNavigator1 navigationRef={navigationRef} />
+                        );
+                        DdRumReactNavigationTracking.startTrackingViews(
+                            navigationRef.current
+                        );
+                        mockBackHandler.mockPressBack();
+
+                        // WHEN
+                        DdRumReactNavigationTracking.stopTrackingViews(
+                            navigationRef.current
+                        );
+                        mocked(DdRum.startView).mockClear();
+                        appStateMock.changeValue('active');
+
+                        // THEN
+                        expect(DdRum.startView).not.toHaveBeenCalled();
+                        expect(appStateMock.listeners.change).toHaveLength(0);
+                    });
+                });
             }
         );
 
