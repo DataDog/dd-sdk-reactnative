@@ -318,5 +318,43 @@ module.exports = {
         ],
         'arca/import-ordering': ['error'],
         'arca/newline-after-import-section': ['error']
-    }
+    },
+    overrides: [
+        // Forbids globals that may not exist in the customer's app.
+        //
+        // The SDK runs there on Hermes or JSC, which don't have the Node.js globals.
+        // Tests don't catch this, because Jest runs in Node.js.
+        //
+        // Only the globals listed below are allowed. Before you add a new one,
+        // check that it works in all supported React Native versions.
+        {
+            files: ['packages/*/src/**/*.{js,ts,tsx}'],
+            excludedFiles: [
+                '**/__tests__/**',
+                '**/__mocks__/**',
+                'packages/*/src/metro/**',
+                'packages/react-native-babel-plugin/**',
+                'packages/internal-testing-tools/**'
+            ],
+            // Globals of the JavaScript language
+            env: { es2021: true },
+            // Other allowed globals
+            globals: {
+                Blob: 'readonly',
+                ErrorUtils: 'readonly',
+                FileReader: 'readonly',
+                Headers: 'readonly',
+                Response: 'readonly',
+                XMLHttpRequest: 'readonly',
+                __DEV__: 'readonly',
+                console: 'readonly',
+                fetch: 'readonly',
+                global: 'readonly',
+                performance: 'readonly',
+                require: 'readonly',
+                setTimeout: 'readonly'
+            },
+            rules: { 'no-undef': 'error' }
+        }
+    ]
 };
